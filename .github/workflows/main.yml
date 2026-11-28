@@ -171,7 +171,7 @@ jobs:
       - uses: cygwin/cygwin-install-action@master
         with:
           platform: x86_64
-          # Note: No provided caches yet: https://github.com/cygwin/cygwin-install-action/pull/6
+          # Note: No provided caches yet: https://github.com/cygwin/cygwin-install-action/pull/60
           packages: >-
             gcc-core
             gcc-g++
