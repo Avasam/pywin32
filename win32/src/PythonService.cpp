@@ -18,6 +18,16 @@
 #include "direct.h"
 #include "objbase.h"
 #include "tchar.h"
+#ifdef __CYGWIN__
+#include <wchar.h>
+
+#define _tcslen wcslen
+#define _tcscpy wcscpy
+#define _tcscat wcscat
+#define _tcscmp wcscmp
+#define _tcsncpy wcsncpy
+#define _tcsrchr wcsrchr
+#endif
 
 #ifdef PYSERVICE_BUILD_DLL
 #define PYSERVICE_EXPORT extern "C" __declspec(dllexport)

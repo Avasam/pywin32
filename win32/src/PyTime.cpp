@@ -8,7 +8,6 @@
 #include "datetime.h"  // python's datetime header.
 
 #include "time.h"
-#include "tchar.h"
 #include "math.h"
 
 // @object PyTime|An alias for the builtin datetime object.

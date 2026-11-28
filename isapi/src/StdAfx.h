@@ -26,8 +26,6 @@
 #if !defined(AFX_STDAFX_H__E2A54271_C650_437E_999F_A5E3E2F41ACC__INCLUDED_)
 #define AFX_STDAFX_H__E2A54271_C650_437E_999F_A5E3E2F41ACC__INCLUDED_
 
-#include "tchar.h"
-
 #include <httpext.h>
 #include <httpfilt.h>
 #include "Utils.h"

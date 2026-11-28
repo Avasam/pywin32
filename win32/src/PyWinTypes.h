@@ -1,4 +1,3 @@
-
 #ifndef __PYWINTYPES_H__
 #define __PYWINTYPES_H__
 
@@ -12,6 +11,11 @@
 // so we undefine it before including python.
 #ifdef small
 #undef small
+#endif
+
+// Try adding missing  defs like u_int ???
+#ifdef __CYGWIN__
+#include <sys/types.h>
 #endif
 
 #include "Python.h"
@@ -107,6 +111,36 @@ extern PYWINTYPES_EXPORT PyObject *PyBuffer_FromMemory(void *buf, Py_ssize_t siz
 PYWINTYPES_EXPORT WCHAR *GetPythonTraceback(PyObject *exc_type, PyObject *exc_value, PyObject *exc_tb);
 
 #include <tchar.h>
+#ifdef __CYGWIN__
+#include <wchar.h>
+
+#define _tcslen wcslen
+#define _tcscpy wcscpy
+#define _tcscat wcscat
+#define _tcscmp wcscmp
+#define _tcsncpy wcsncpy
+#define _tcsrchr wcsrchr
+
+// TODO: Cygwin's wcstok uses shared internal state here; nested/interleaved calls are unsafe.
+inline wchar_t *_tcstok(wchar_t *str, const wchar_t *delim)
+{
+    static wchar_t *context = nullptr;
+    return wcstok(str, delim, &context);
+}
+
+// TODO: I'm just being lazy with minimal compatibility
+inline PyObject *PyUnicode_DecodeMBCS(const char *, Py_ssize_t, const char *)
+{
+    PyErr_SetString(PyExc_NotImplementedError, "MBCS conversion is not implemented on Cygwin");
+    return NULL;
+}
+inline PyObject *PyUnicode_AsMBCSString(PyObject *)
+{
+    PyErr_SetString(PyExc_NotImplementedError, "MBCS conversion is not implemented on Cygwin");
+    return NULL;
+}
+#endif
+
 /*
 ** Error/Exception handling
 */
@@ -564,10 +598,13 @@ PYWINTYPES_EXPORT BOOL PyWinObject_CloseHKEY(PyObject *obHandle);
 PYWINTYPES_EXPORT BOOL PyWinObject_AsMSG(PyObject *ob, MSG *pMsg);
 PYWINTYPES_EXPORT PyObject *PyWinObject_FromMSG(const MSG *pMsg);
 
-#include "winsock.h"
 /*
 ** SOCKET support.
 */
+
+// Avoid importing winsock.h which has some incompatible definitions
+typedef UINT_PTR SOCKET;
+
 PYWINTYPES_EXPORT
 BOOL PySocket_AsSOCKET
     //-------------------------------------------------------------------------
@@ -716,7 +753,7 @@ class CEnterLeavePython {
     BOOL released;
 };
 
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) || defined(__CYGWIN__)
 // MSVC's min/max macros don't need matching parameter types.
 // Replicate them here instead of using algorithm.h's std::min/std::max.
 #ifndef min
