@@ -569,7 +569,7 @@ PYWINTYPES_EXPORT PyObject *PyWinObject_FromMSG(const MSG *pMsg);
 */
 
 // Avoid importing winsock.h which has some incompatible definitions
-typedef UINT_PTR SOCKET
+typedef UINT_PTR SOCKET;
 
 PYWINTYPES_EXPORT
 BOOL PySocket_AsSOCKET
