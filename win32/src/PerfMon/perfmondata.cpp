@@ -8,11 +8,12 @@
 #ifdef __CYGWIN__
 #include <wchar.h>
 
-#define _tcslen  wcslen
-#define _tcscpy  wcscpy
-#define _tcscat  wcscat
-#define _tcscmp  wcscmp
+#define _tcslen wcslen
+#define _tcscpy wcscpy
+#define _tcscat wcscat
+#define _tcscmp wcscmp
 #define _tcsncpy wcsncpy
+#define _tcsrchr wcsrchr
 #endif
 #include <winperf.h>
 // error message definition

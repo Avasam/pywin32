@@ -114,6 +114,7 @@ PYWINTYPES_EXPORT WCHAR *GetPythonTraceback(PyObject *exc_type, PyObject *exc_va
 #define _tcscat wcscat
 #define _tcscmp wcscmp
 #define _tcsncpy wcsncpy
+#define _tcsrchr wcsrchr
 
 // TODO: I'm just being lazy with minimal compatibility
 inline PyObject *PyUnicode_DecodeMBCS(const char *, Py_ssize_t, const char *)
