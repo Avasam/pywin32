@@ -184,8 +184,8 @@ jobs:
         run: |
           python3.12 -c "import sysconfig; print(sysconfig.get_paths())"
           ls -R /usr/include | grep Python.h || true
-          g++ --version
           uname -a
+          g++ --version
 
       - name: Build and install
         # We don't actually need wheels, but this causes a direct-from-source build,

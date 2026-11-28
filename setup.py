@@ -65,11 +65,11 @@ else:
     from distutils.compilers.C.errors import CompileError
     from distutils.errors import DistutilsExecError
 
-is_mingw = "MSC" not in sys.version
+is_msc = "MSC" not in sys.version
 
 
 def my_new_compiler(**kw):
-    if is_mingw:
+    if not is_msc:
         return MyCygwinCompiler()
     if "compiler" in kw and kw["compiler"] in (None, "msvc"):
         return MyMSVCCompiler()
@@ -143,7 +143,7 @@ class WinExt(Extension):
         libraries.extend(self.delay_load_libraries)
 
         extra_link_args = extra_link_args or []
-        if export_symbol_file and not is_mingw:
+        if export_symbol_file and is_msc:
             extra_link_args.append("/DEF:" + export_symbol_file)
 
         define_macros = define_macros or []
@@ -165,7 +165,7 @@ class WinExt(Extension):
         )
 
         # MinGW doesn't define these.
-        if is_mingw:
+        if not is_msc:
             # Required for PyExc_WindowsError in pyerrors.h
             define_macros.append(("MS_WINDOWS", None))
             # Extra compile args (mapi, pythoncom & win32ui)
@@ -197,7 +197,7 @@ class WinExt(Extension):
     def finalize_options(self, build_ext):
         # distutils doesn't define this function for an Extension - it is
         # our own invention, and called just before the extension is built.
-        if not is_mingw:
+        if is_msc:
             # like Python, always use debug info, even in release builds
             # (note the compiler doesn't include debug info, so you only get
             # basic info - but it's better than nothing!)
@@ -272,7 +272,7 @@ class WinExt_pythonwin_subsys_win(WinExt_pythonwin):
     def finalize_options(self, build_ext):
         WinExt_pythonwin.finalize_options(self, build_ext)
 
-        if is_mingw:
+        if not is_msc:
             self.extra_link_args.append("-mwindows")
         else:
             self.extra_link_args.append("/SUBSYSTEM:WINDOWS")
@@ -330,7 +330,7 @@ class WinExt_pythonservice(WinExt):
     def finalize_options(self, build_ext):
         WinExt.finalize_options(self, build_ext)
 
-        if is_mingw:
+        if not is_msc:
             self.extra_link_args.append("-mconsole")
             self.extra_link_args.append("-municode")
         else:
@@ -371,7 +371,7 @@ class my_build_ext(build_ext):
         # The pywintypes library is created in the build_temp
         # directory, so we need to add this to library_dirs
         self.library_dirs.append(self.build_temp)
-        if is_mingw:
+        if not isinstance(self.compiler, MSVCCompiler):
             self.libraries.append("stdc++")
             # When cross-compiling from another OS, distutils doesn't link
             # libpython, so link it from the Windows Python lib dir passed through env
@@ -433,7 +433,7 @@ class my_build_ext(build_ext):
                 logging.debug("Header '%s' not found in %s", h, include_dirs)
                 return f"The header '{h}' can not be located."
 
-        if not is_mingw:
+        if isinstance(self.compiler, MSVCCompiler):
             look_dirs = (
                 self.compiler.library_dirs
                 + os.environ.get("LIB", "").split(os.pathsep)
@@ -2418,7 +2418,7 @@ if "build_ext" in dist.command_obj:
     if excluded_extensions:
         # Set of extension names that are acceptable to skip for a release build
         skip_whitelist = set()
-        if is_mingw:
+        if not is_msc:
             # On MinGW, allow excluded ext/exe due to missing ATL/MFC headers (typically PythonWin)
             skip_whitelist |= {
                 ext.name
