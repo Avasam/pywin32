@@ -65,7 +65,7 @@ else:
     from distutils.compilers.C.errors import CompileError
     from distutils.errors import DistutilsExecError
 
-is_msc = "MSC" not in sys.version
+is_msc = "MSC" in sys.version
 
 
 def my_new_compiler(**kw):
