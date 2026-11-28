@@ -1,4 +1,3 @@
-
 #ifndef __PYWINTYPES_H__
 #define __PYWINTYPES_H__
 
@@ -110,11 +109,23 @@ PYWINTYPES_EXPORT WCHAR *GetPythonTraceback(PyObject *exc_type, PyObject *exc_va
 #ifdef __CYGWIN__
 #include <wchar.h>
 
-#define _tcslen  wcslen
-#define _tcscpy  wcscpy
-#define _tcscat  wcscat
-#define _tcscmp  wcscmp
+#define _tcslen wcslen
+#define _tcscpy wcscpy
+#define _tcscat wcscat
+#define _tcscmp wcscmp
 #define _tcsncpy wcsncpy
+
+// TODO: I'm just being lazy with minimal compatibility
+inline PyObject *PyUnicode_DecodeMBCS(const char *, Py_ssize_t, const char *)
+{
+    PyErr_SetString(PyExc_NotImplementedError, "MBCS conversion is not implemented on Cygwin");
+    return NULL;
+}
+inline PyObject *PyUnicode_AsMBCSString(PyObject *)
+{
+    PyErr_SetString(PyExc_NotImplementedError, "MBCS conversion is not implemented on Cygwin");
+    return NULL;
+}
 #endif
 /*
 ** Error/Exception handling
