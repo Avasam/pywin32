@@ -27,6 +27,15 @@
 #define AFX_STDAFX_H__E2A54271_C650_437E_999F_A5E3E2F41ACC__INCLUDED_
 
 #include "tchar.h"
+#ifdef __CYGWIN__
+#include <wchar.h>
+
+#define _tcslen  wcslen
+#define _tcscpy  wcscpy
+#define _tcscat  wcscat
+#define _tcscmp  wcscmp
+#define _tcsncpy wcsncpy
+#endif
 
 #include <httpext.h>
 #include <httpfilt.h>

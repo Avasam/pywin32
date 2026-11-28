@@ -107,6 +107,15 @@ extern PYWINTYPES_EXPORT PyObject *PyBuffer_FromMemory(void *buf, Py_ssize_t siz
 PYWINTYPES_EXPORT WCHAR *GetPythonTraceback(PyObject *exc_type, PyObject *exc_value, PyObject *exc_tb);
 
 #include <tchar.h>
+#ifdef __CYGWIN__
+#include <wchar.h>
+
+#define _tcslen  wcslen
+#define _tcscpy  wcscpy
+#define _tcscat  wcscat
+#define _tcscmp  wcscmp
+#define _tcsncpy wcsncpy
+#endif
 /*
 ** Error/Exception handling
 */
@@ -719,7 +728,7 @@ class CEnterLeavePython {
     BOOL released;
 };
 
-#if defined(__MINGW32__)
+#if defined(__MINGW32__) || defined(__CYGWIN__)
 // MSVC's min/max macros don't need matching parameter types.
 // Replicate them here instead of using algorithm.h's std::min/std::max.
 #ifndef min

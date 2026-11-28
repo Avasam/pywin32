@@ -40,6 +40,15 @@
 #include "PyWinTypes.h"
 #include "PyWinObjects.h"
 #include "tchar.h"
+#ifdef __CYGWIN__
+#include <wchar.h>
+
+#define _tcslen  wcslen
+#define _tcscpy  wcscpy
+#define _tcscat  wcscat
+#define _tcscmp  wcscmp
+#define _tcsncpy wcsncpy
+#endif
 
 #define BASED_CODE
 #ifndef ASSERT

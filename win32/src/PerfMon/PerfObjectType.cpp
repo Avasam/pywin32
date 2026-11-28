@@ -6,6 +6,15 @@
 #include "winperf.h"
 #include "pyperfmon.h"
 #include "tchar.h"
+#ifdef __CYGWIN__
+#include <wchar.h>
+
+#define _tcslen  wcslen
+#define _tcscpy  wcscpy
+#define _tcscat  wcscat
+#define _tcscmp  wcscmp
+#define _tcsncpy wcsncpy
+#endif
 
 BOOL PyWinObject_AsPyPERF_OBJECT_TYPE(PyObject *ob, PyPERF_OBJECT_TYPE **ppPyPERF_OBJECT_TYPE, BOOL bNoneOK /*= TRUE*/)
 {

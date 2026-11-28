@@ -5,6 +5,15 @@
 #include <windows.h>
 #include <string.h>
 #include <tchar.h>
+#ifdef __CYGWIN__
+#include <wchar.h>
+
+#define _tcslen  wcslen
+#define _tcscpy  wcscpy
+#define _tcscat  wcscat
+#define _tcscmp  wcscmp
+#define _tcsncpy wcsncpy
+#endif
 #include <winperf.h>
 // error message definition
 #include "PyPerfMsgs.h"
