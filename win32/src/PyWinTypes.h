@@ -116,6 +116,9 @@ PYWINTYPES_EXPORT WCHAR *GetPythonTraceback(PyObject *exc_type, PyObject *exc_va
 #define _tcsncpy wcsncpy
 #define _tcsrchr wcsrchr
 
+// TODO: Cygwin's wcstok uses shared internal state here; nested/interleaved calls are unsafe.
+#define _tcstok(str, delim) wcstok(str, delim, NULL)
+
 // TODO: I'm just being lazy with minimal compatibility
 inline PyObject *PyUnicode_DecodeMBCS(const char *, Py_ssize_t, const char *)
 {
@@ -128,6 +131,7 @@ inline PyObject *PyUnicode_AsMBCSString(PyObject *)
     return NULL;
 }
 #endif
+
 /*
 ** Error/Exception handling
 */
