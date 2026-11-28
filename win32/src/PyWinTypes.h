@@ -13,6 +13,11 @@
 #undef small
 #endif
 
+// Try adding missing  defs like u_int ???
+#ifdef __CYGWIN__
+#include <sys/types.h>
+#endif
+
 #include "Python.h"
 #include "structmember.h"
 #include "windows.h"
@@ -117,7 +122,11 @@ PYWINTYPES_EXPORT WCHAR *GetPythonTraceback(PyObject *exc_type, PyObject *exc_va
 #define _tcsrchr wcsrchr
 
 // TODO: Cygwin's wcstok uses shared internal state here; nested/interleaved calls are unsafe.
-#define _tcstok(str, delim) wcstok(str, delim, NULL)
+inline wchar_t *_tcstok(wchar_t *str, const wchar_t *delim)
+{
+    static wchar_t *context = nullptr;
+    return wcstok(str, delim, &context);
+}
 
 // TODO: I'm just being lazy with minimal compatibility
 inline PyObject *PyUnicode_DecodeMBCS(const char *, Py_ssize_t, const char *)
