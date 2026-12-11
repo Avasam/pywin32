@@ -172,8 +172,7 @@ def _configure_parameter(p, value, adotype, settings_known):
             p.NumericScale = 0
         elif exponent < 0:
             p.NumericScale = -exponent
-            if p.Precision < p.NumericScale:
-                p.Precision = p.NumericScale
+            p.Precision = max(p.Precision, p.NumericScale)
         else:  # exponent > 0:
             p.NumericScale = 0
             p.Precision = digit_count + exponent
@@ -299,12 +298,11 @@ class Connection:
         rolling it back first if it supports transactions."""
         if self.connector is None:
             return
-        if not self._autocommit:
-            if self.transaction_level:
-                try:
-                    self.connector.RollbackTrans()
-                except:
-                    pass
+        if not self._autocommit and self.transaction_level:
+            try:
+                self.connector.RollbackTrans()
+            except:
+                pass
         self.connector.Close()
         if verbose:
             print(f"adodbapi Closed connection at {id(self):X}")
@@ -378,14 +376,15 @@ class Connection:
                 self.transaction_level = self.connector.RollbackTrans()
                 if verbose > 1:
                     print(f"rollback done on connection at {id(self):X}")
-                if not self._autocommit and not (
-                    self.connector.Attributes & adc.adXactAbortRetaining
-                ):
+                if (
+                    not self._autocommit
+                    and not (self.connector.Attributes & adc.adXactAbortRetaining)
                     # If attributes has adXactAbortRetaining it performs retaining aborts that is,
                     # calling RollbackTrans automatically starts a new transaction. Not all providers support this.
                     # If not, we will have to start a new transaction by this command:
-                    if not self.transaction_level:
-                        self.transaction_level = self.connector.BeginTrans()
+                    and not self.transaction_level
+                ):
+                    self.transaction_level = self.connector.BeginTrans()
             except Exception as e:
                 self._raiseConnectionError(api.ProgrammingError(e))
 
@@ -1077,7 +1076,7 @@ class Cursor:
             return None
 
         try:  # [begin 2.1 ekelund]
-            rsTuple = self.rs.NextRecordset()  #
+            rsTuple = self.rs.NextRecordset()
         except pywintypes.com_error as exc:  # return appropriate error
             self._raiseCursorError(api.NotSupportedError(exc.args))  # [end 2.1 ekelund]
         recordset = rsTuple[0]

@@ -1,6 +1,7 @@
 """adodbapi - A pure Python package implementing PEP 249 DB-API using Microsoft ADO."""
 
 from pathlib import Path
+
 from setuptools import setup
 
 NAME, DESCRIPTION = (__doc__ or "").split(" - ", 1)

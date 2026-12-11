@@ -1,0 +1,85 @@
+target-version = "py39" # Target the oldest supported version
+# Default src is this config's directory, where adodbapi.py would make `adodbapi` first-party but not `adodbapi.*`
+src = [".."]
+
+[format]
+line-ending = "cr-lf"
+
+[lint]
+extend-select = [
+  "B028", # no-explicit-stacklevel
+  "C4", # flake8-comprehensions
+  "F401", # unused-import
+  "F811", # redefined-while-unused
+  "I", # isort
+  "PLC", # Pylint Convention
+  "PLE", # Pylint Error
+  "RSE", # flake8-raise
+  "W", # pycodestyle Warning
+  "YTT", # flake8-2020
+
+  # String formatting, concatenating, interpolation, ...
+  "D2", # pydocstyle docstring styling
+  "D3", # pydocstyle docstring quotes
+  "FLY", # static-join-to-f-string
+  "G", # flake8-logging-format
+  "ISC001", # single-line-implicit-string-concatenation
+
+  # Ensure modern type annotation syntax and best practices
+  # Not including those covered by type-checkers or exclusive to Python 3.11+
+  "FA", # flake8-future-annotations
+  "F404", # late-future-import
+  "PYI", # flake8-pyi
+
+  # Code modernization (strings, annotations, conditions, ...)
+  "UP", # pyupgrade
+
+  # Helps prevent circular imports and other unneeded imports
+  "TC", # flake8-type-checking
+
+  # Tests use unittest, prefer its assertion methods over bare assert
+  "S101", # assert
+  # "RUF069", # float-equality-comparison # TODO: Add with Ruff 0.15.1
+]
+extend-ignore = [
+  # Docstring stylistic rules we don't care about
+  "D205", # missing-blank-line-after-summary
+  "D209", # new-line-after-last-paragraph
+  "D210", # surrounding-whitespace
+  # Lots of lazy imports
+  "PLC0415", # import-outside-top-level
+  # We prefer explicit open mode parameter
+  "UP015", # redundant-open-modes
+  # No such concerns for stdlib
+  "TC003", # typing-only-standard-library-import
+  # Preserving exact existing behaviour with overly broad exceptions
+  "BLE001",
+  # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
+  "PLE0704", # misplaced-bare-raise
+  # TODO: Fix in a dedicated PR
+  "E722",
+  # TODO: Consider logging, or doing something with, the currently silenced exception
+  "S110",
+]
+
+[lint.per-file-ignores]
+# Explicit re-exports is fine in __init__.py, still a code smell elsewhere.
+"__init__.py" = ["PLC0414"]
+"test/*" = [
+  # Tests hack their module paths
+  "E402",
+  # Many `try`-`except`-`pass` in cleanup
+  "S110",
+]
+"!**/test/**" = ["S101"]
+# Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
+"test/dbapi20.py" = ["UP031"]
+# TODO: Many unused variables that point at possibly incomplete tests. Let's fix
+"test/*dbapi*.py" = ["F841"]
+
+[lint.pydocstyle]
+convention = "pep257" # Base style that ignores the most stylistic rules we don't want
+
+
+[lint.isort]
+combine-as-imports = true

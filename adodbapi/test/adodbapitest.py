@@ -67,10 +67,13 @@ class CommonDBTests(unittest.TestCase):
 
     def testErrorHandlerInherits(self):
         conn = self.getConnection()
-        mycallable = lambda connection, cursor, errorclass, errorvalue: 1
+
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
         conn.errorhandler = mycallable
         crsr = conn.cursor()
-        self.assertEqual(
+        self.assertIs(
             crsr.errorhandler,
             mycallable,
             "Error handler on crsr should be same as on connection",
@@ -88,9 +91,9 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(conn.messages[0][0], api.ProgrammingError)
 
     def testOwnErrorHandlerConnection(self):
-        mycallable = (
-            lambda connection, cursor, errorclass, errorvalue: 1
-        )  # does not raise anything
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
         conn = self.getConnection()
         conn.errorhandler = mycallable
         conn.close()
@@ -121,9 +124,9 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(crsr.messages[0][0], api.DatabaseError)
 
     def testOwnErrorHandlerCursor(self):
-        mycallable = (
-            lambda connection, cursor, errorclass, errorvalue: 1
-        )  # does not raise anything
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
         crsr = self.getConnection().cursor()
         crsr.errorhandler = mycallable
         crsr.execute("SELECT abbtytddrf FROM dasdasd")
@@ -143,7 +146,10 @@ class CommonDBTests(unittest.TestCase):
 
     def testUserDefinedConversions(self):
         try:
-            duplicatingConverter = lambda aStringField: aStringField * 2
+
+            def duplicatingConverter(aStringField):
+                return aStringField * 2
+
             self.assertEqual(duplicatingConverter("gabba"), "gabbagabba")
 
             self.helpForceDropOnTblTemp()
@@ -172,7 +178,7 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(row[0], "heyhey")
             self.assertEqual(row[1], "yoyo")
 
-            upcaseConverter = lambda aStringField: aStringField.upper()
+            upcaseConverter = str.upper
             self.assertEqual(upcaseConverter("upThis"), "UPTHIS")
 
             # now use a single column converter
@@ -315,7 +321,7 @@ class CommonDBTests(unittest.TestCase):
             allowedReturnValues=[
                 "444444444444444444.00",
                 "444444444444444444,00",
-                decimal.Decimal("444444444444444444"),
+                decimal.Decimal(444444444444444444),
             ],
         )
         if self.getEngine() == "MSSQL":

@@ -141,7 +141,6 @@ class DatabaseAPI20Test(unittest.TestCase):
         """self.drivers should override this method to perform required setup
         if any is necessary, such as creating the database.
         """
-        pass
 
     def tearDown(self):
         """self.drivers should override this method to perform required cleanup
@@ -394,7 +393,7 @@ class DatabaseAPI20Test(unittest.TestCase):
         self.assertRaises(self.driver.Error, con.commit)
 
         # connection.close should raise an Error if called more than once
-        #!!! reasonable persons differ about the usefulness of this test and this feature !!!
+        # !!! reasonable persons differ about the usefulness of this test and this feature !!!
         if TEST_FOR_NON_IDEMPOTENT_CLOSE:
             self.assertRaises(self.driver.Error, con.close)
         else:
@@ -577,7 +576,7 @@ class DatabaseAPI20Test(unittest.TestCase):
         finally:
             con.close()
 
-    samples = [
+    samples: ClassVar = [
         "Carlton Cold",
         "Carlton Draft",
         "Mountain Goat",
@@ -658,7 +657,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             rows.sort()
 
             # Make sure we get the right data back out
-            for i in range(0, 6):
+            for i in range(6):
                 self.assertEqual(
                     rows[i],
                     self.samples[i],
@@ -715,7 +714,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             )
             rows = [r[0] for r in rows]
             rows.sort()
-            for i in range(0, len(self.samples)):
+            for i in range(len(self.samples)):
                 self.assertEqual(
                     rows[i], self.samples[i], "cursor.fetchall retrieved incorrect rows"
                 )
@@ -768,7 +767,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             rows.append(rows4[0])
             rows.extend([rows56[0][0], rows56[1][0]])
             rows.sort()
-            for i in range(0, len(self.samples)):
+            for i in range(len(self.samples)):
                 self.assertEqual(
                     rows[i], self.samples[i], "incorrect data retrieved or inserted"
                 )
@@ -851,13 +850,13 @@ class DatabaseAPI20Test(unittest.TestCase):
         d1 = self.driver.Date(2002, 12, 25)
         d2 = self.driver.DateFromTicks(time.mktime((2002, 12, 25, 0, 0, 0, 0, 0, 0)))
         # Can we assume this? API doesn't specify, but it seems implied
-        # self.assertEqual(str(d1),str(d2))
+        self.assertEqual(str(d1), str(d2))
 
     def test_Time(self):
         t1 = self.driver.Time(13, 45, 30)
         t2 = self.driver.TimeFromTicks(time.mktime((2001, 1, 1, 13, 45, 30, 0, 0, 0)))
         # Can we assume this? API doesn't specify, but it seems implied
-        # self.assertEqual(str(t1),str(t2))
+        self.assertEqual(str(t1), str(t2))
 
     def test_Timestamp(self):
         t1 = self.driver.Timestamp(2002, 12, 25, 13, 45, 30)
@@ -865,7 +864,7 @@ class DatabaseAPI20Test(unittest.TestCase):
             time.mktime((2002, 12, 25, 13, 45, 30, 0, 0, 0))
         )
         # Can we assume this? API doesn't specify, but it seems implied
-        # self.assertEqual(str(t1),str(t2))
+        self.assertEqual(str(t1), str(t2))
 
     def test_Binary(self):
         b = self.driver.Binary(b"Something")
