@@ -37,7 +37,7 @@ def macro_call(macro_name, args, kwargs):
         elif macro_name == "getuser":
             import getpass
 
-            if not new_key in kwargs:
+            if new_key not in kwargs:
                 return new_key, getpass.getuser()
 
         # get the name of the computer running the server
@@ -60,7 +60,7 @@ def macro_call(macro_name, args, kwargs):
             return new_key, os.environ.get(args[1], dflt)
 
         elif macro_name == "auto_security":
-            if not "user" in kwargs or not kwargs["user"]:
+            if "user" not in kwargs or not kwargs["user"]:
                 # missing, blank, or Null username
                 return new_key, "Integrated Security=SSPI"
             return new_key, "User ID={user}; Password={password}".format(**kwargs)
@@ -119,7 +119,7 @@ def process(
         pass
 
     # make sure connection string is defined somehow
-    if not "connection_string" in kwargs:
+    if "connection_string" not in kwargs:
         try:  # perhaps 'dsn' was defined
             kwargs["connection_string"] = kwargs["dsn"]
         except KeyError:

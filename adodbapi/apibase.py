@@ -95,8 +95,6 @@ class FetchFailedError(OperationalError):
     returned. (Non-standard, added especially for django)
     """
 
-    pass
-
 
 # # # # # ----- Type Objects and Constructors ----- # # # # #
 # Many databases need to have the input in a particular format for binding to an operation's input parameters.
@@ -537,10 +535,7 @@ class SQLrow:  # a single database row
 
     def __getitem__(self, key):  # used for row[key] type of value access
         if isinstance(key, int):  # normal row[1] designation
-            try:
-                return self._getValue(key)
-            except IndexError:
-                raise
+            return self._getValue(key)
         if isinstance(key, slice):
             indices = key.indices(self.rows.numberOfColumns)
             vl = [self._getValue(i) for i in range(*indices)]

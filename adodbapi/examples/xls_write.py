@@ -14,24 +14,25 @@ extended = 'Extended Properties="Excel 8.0;Readonly=False;"'
 constr = f"Provider={driver};Data Source={filename};{extended}"
 
 conn = adodbapi.connect(constr)
-with conn:  # will auto commit if no errors
-    with conn.cursor() as crsr:
-        try:
-            crsr.execute("drop table SheetOne")
-        except:
-            pass  # just is case there is one already there
+with conn, conn.cursor() as crsr:  # will auto commit if no errors
+    try:
+        crsr.execute("drop table SheetOne")
+    except:
+        pass  # just is case there is one already there
 
-        # create the sheet and the header row and set the types for the columns
-        crsr.execute(
-            "create table SheetOne (Name varchar, Rank varchar, SrvcNum integer, Weight float,  Birth date)"
-        )
+    # create the sheet and the header row and set the types for the columns
+    crsr.execute(
+        "create table SheetOne (Name varchar, Rank varchar, SrvcNum integer, Weight float,  Birth date)"
+    )
 
-        sql = "INSERT INTO SheetOne (name, rank , srvcnum, weight, birth) values (?,?,?,?,?)"
+    sql = (
+        "INSERT INTO SheetOne (name, rank , srvcnum, weight, birth) values (?,?,?,?,?)"
+    )
 
-        data = ("Mike Murphy", "SSG", 123456789, 167.8, datetime.date(1922, 12, 27))
-        crsr.execute(sql, data)  # write the first row of data
-        crsr.execute(
-            sql, ["John Jones", "Pvt", 987654321, 140.0, datetime.date(1921, 7, 4)]
-        )  # another row of data
+    data = ("Mike Murphy", "SSG", 123456789, 167.8, datetime.date(1922, 12, 27))
+    crsr.execute(sql, data)  # write the first row of data
+    crsr.execute(
+        sql, ["John Jones", "Pvt", 987654321, 140.0, datetime.date(1921, 7, 4)]
+    )  # another row of data
 conn.close()
 print(f"Created spreadsheet={filename} worksheet=SheetOne")

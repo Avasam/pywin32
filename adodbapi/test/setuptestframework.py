@@ -59,7 +59,6 @@ def makeadopackage(testfolder):
 def makemdb(testfolder, mdb_name):
     # following setup code borrowed from pywin32 odbc test suite
     # kindly contributed by Frank Millman.
-    import os
 
     _accessdatasource = os.path.join(testfolder, mdb_name)
     if os.path.isfile(_accessdatasource):
@@ -88,7 +87,6 @@ def makemdb(testfolder, mdb_name):
             mdbName = os.path.abspath(
                 os.path.join(os.path.dirname(__file__), "..", "examples", "test.mdb")
             )
-            import shutil
 
             shutil.copy(mdbName, _accessdatasource)
 
