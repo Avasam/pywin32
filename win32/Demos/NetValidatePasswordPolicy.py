@@ -117,8 +117,6 @@ def main():
             win32api.FormatMessage(status).strip(),
         )
 
-    return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

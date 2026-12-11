@@ -107,9 +107,9 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
     def stop_here(self, frame):
         traceenter("stop_here", _dumpf(frame), _dumpf(self.stopframe))
         if frame is self.stopframe:
-            return 1
+            return True
         tracev("stop_here said 'No'!")
-        return 0
+        return False
 
     def break_here(self, frame):
         traceenter("break_here", self.breakFlags, _dumpf(frame))
@@ -137,7 +137,7 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
         traceenter("break_anywhere", _dumpf(frame))
         if self.breakFlags == axdebug.APPBREAKFLAG_DEBUGGER_HALT:
             self.breakReason = axdebug.BREAKREASON_DEBUGGER_HALT
-            return 1
+            return True
         rc = bdb.Bdb.break_anywhere(self, frame)
         tracev("break_anywhere", _dumpf(frame), "returning", rc)
         return rc
