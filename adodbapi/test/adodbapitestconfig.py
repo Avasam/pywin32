@@ -13,15 +13,9 @@ import os
 import platform
 import random
 import sys
-from pathlib import Path
 
 import setuptestframework
 import tryconnection
-
-__version__ = "2.6.2.B00"
-version = f"{Path(__file__).name} v{__version__}"
-
-print("\nPython", sys.version)
 
 if "--help" in sys.argv:
     print("""Valid command-line switches are:
@@ -61,11 +55,10 @@ if pth not in sys.path:
 import adodbapi  # will (hopefully) be imported using the "pth" discovered above
 from adodbapi import is64bit
 
-node = platform.node()
-print(f"{node=}, {is64bit.os()=}, {is64bit.Python()=}")
 # show versions
+print(f"{sys.version=}, {platform.node()=}, {is64bit.os()=}, {is64bit.Python()=}")
 print(adodbapi.version)
-print(version)
+
 
 verbose: int | bool = False
 for a in sys.argv:

@@ -23,8 +23,6 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 Updates by Vernon Cole
 """
 
-__version__ = "2.6.1.0"
-
 import contextlib
 import copy
 import datetime
@@ -1599,7 +1597,7 @@ suite = unittest.TestSuite(suites)
 if __name__ == "__main__":
     mysuite = copy.deepcopy(suite)
     with cleanup_manager():
-        print(str(__doc__).split("\n")[0], "version", __version__)
+        print(str(__doc__).split("\n")[0], "version", adodbapi.__version__)
         print("Default Date Converter is", adodbapi.dateconverter)
         results = [unittest.TextTestRunner().run(mysuite)]
 
