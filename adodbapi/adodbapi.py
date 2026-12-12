@@ -33,7 +33,7 @@ import decimal
 import os
 import weakref
 from collections.abc import Callable, Mapping, Sequence
-from typing import TYPE_CHECKING, Any, Literal, NoReturn
+from typing import TYPE_CHECKING, Any, Literal
 
 from . import ado_consts as adc, apibase as api, process_connect_string
 
@@ -221,8 +221,6 @@ class Connection:
     FetchFailedError = api.FetchFailedError  # (special for django)
     # ...class attributes... (can be overridden by instance attributes)
     verbose = api.verbose
-    # Can be set to override api.variantConversions in Cursor
-    variantConversions: Mapping[int, Callable[[Any], object]]
 
     @property
     def dbapi(self):  # a proposed db-api version 3 extension.
@@ -238,9 +236,11 @@ class Connection:
         self.cursors = weakref.WeakValueDictionary[int, Cursor]()
         self.dbms_name = ""
         self.dbms_version = ""
-        self.errorhandler: Callable[..., NoReturn] | None = (
-            None  # use the standard error handler for this instance
-        )
+        # None: use the standard error handler for this instance
+        self.errorhandler: (
+            Callable[[Connection, Cursor | None, type[api.Error], object], object]
+            | None
+        ) = None
         self.transaction_level = 0  # 0 == Not in a transaction, at the top level
         self._autocommit = False
         self.messages: list[tuple[type[api.Error], object]] = []
@@ -407,21 +407,39 @@ class Connection:
             except Exception as e:
                 self._raiseConnectionError(api.ProgrammingError(e))
 
-    def __setattr__(self, name, value):
-        if name == "paramstyle":
-            if value not in api.accepted_paramstyles:
-                self._raiseConnectionError(
-                    api.NotSupportedError(
-                        f"paramstyle={value!r} not in:{api.accepted_paramstyles!r}"
-                    )
+    @property
+    def paramstyle(self) -> api.ParamStyle:
+        return self._paramstyle
+
+    @paramstyle.setter
+    def paramstyle(self, value: api.ParamStyle) -> None:
+        if value not in api.accepted_paramstyles:
+            self._raiseConnectionError(
+                api.NotSupportedError(
+                    f"paramstyle={value!r} not in:{api.accepted_paramstyles!r}"
                 )
-        elif name == "variantConversions":
-            # make a new copy -- no changes in the default, please
-            value = copy.copy(value)
-        object.__setattr__(self, name, value)
+            )
+        self._paramstyle: api.ParamStyle = value
 
     @property
-    def rollback(self):
+    def variantConversions(self) -> Mapping[int, Callable[[Any], object]]:
+        """Can be set to override api.variantConversions in Cursor.
+
+        Raises AttributeError when unset, so Cursor falls back to the default.
+        """
+        return self._variantConversions
+
+    @variantConversions.setter
+    def variantConversions(self, value: Mapping[int, Callable[[Any], object]]) -> None:
+        # make a new copy -- no changes in the default, please
+        self._variantConversions = copy.copy(value)
+
+    @variantConversions.deleter
+    def variantConversions(self) -> None:
+        del self._variantConversions
+
+    @property
+    def rollback(self) -> Callable[[], None]:
         """Gets the rollback method so the caller can execute it.
 
         The rollback method only appears if the database supports transactions
@@ -440,7 +458,7 @@ class Connection:
         """extension: allow user to turn autocommit on or off"""
         if not self.supportsTransactions:
             return
-        # Cast redundant, kept for backwards compatibility
+        # Coercion redundant, kept for backwards compatibility
         self._autocommit = bool(value)
         try:
             self._rollback()  # must clear any outstanding transactions
@@ -450,8 +468,7 @@ class Connection:
     def cursor(self):
         """Return a new Cursor Object using the connection."""
         self.messages = []
-        c = Cursor(self)
-        return c
+        return Cursor(self)
 
     def _i_am_here(self, crsr):
         """message from a new cursor proclaiming its existence"""

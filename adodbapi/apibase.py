@@ -13,7 +13,7 @@ import numbers
 import sys
 import time
 from collections.abc import Callable, Iterable, Mapping
-from typing import TYPE_CHECKING, Any, NoReturn, overload
+from typing import TYPE_CHECKING, Any, Literal, NoReturn, get_args, overload
 
 from . import ado_consts as adc
 
@@ -293,10 +293,12 @@ threadsafety = 1  # TODO -- find out whether this module is actually BETTER than
 
 apilevel = "2.0"  # String constant stating the supported DB API level.
 
-paramstyle = "qmark"  # the default parameter style
+ParamStyle = Literal["qmark", "named", "format", "pyformat", "dynamic"]
+
+paramstyle: ParamStyle = "qmark"  # the default parameter style
 
 # ------ control for an extension which may become part of DB API 3.0 ---
-accepted_paramstyles = ("qmark", "named", "format", "pyformat", "dynamic")
+accepted_paramstyles: tuple[ParamStyle, ...] = get_args(ParamStyle)
 
 # ------------------------------------------------------------------------------------------
 # define similar types for generic conversion routines
@@ -591,7 +593,7 @@ class SQLrow:  # a single database row
 
 class SQLrows:
     # class to emulate a sequence for multiple rows using a container object
-    def __init__(self, ado_results, numberOfRows, cursor):
+    def __init__(self, ado_results, numberOfRows, cursor: Cursor):
         self.ado_results = ado_results  # raw result of SQL get
         try:
             self.recordset_format = cursor.recordset_format

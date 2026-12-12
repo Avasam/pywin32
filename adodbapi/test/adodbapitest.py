@@ -1,3 +1,5 @@
+# Tests assume query results are not None, and fail anyway if they are.
+# pyright: reportOptionalSubscript=false, reportOptionalMemberAccess=false
 """\
 Unit tests for adodbapi
 -----------------------
@@ -65,7 +67,7 @@ class CommonDBTests(unittest.TestCase):
     conn: adodbapi.Connection
 
     @abstractmethod
-    def getConnection(self):
+    def getConnection(self) -> api.Connection:
         raise NotImplementedError
 
     @abstractmethod
@@ -159,7 +161,7 @@ class CommonDBTests(unittest.TestCase):
         conn = self.getConnection()
         del conn.messages[:]
         with self.assertRaises(api.NotSupportedError) as cm:
-            conn.paramstyle = "not a paramstyle"
+            conn.paramstyle = "not a paramstyle"  # pyright: ignore[reportAttributeAccessIssue]
         errorvalue = cm.exception.args[0]
         self.assertIsInstance(errorvalue, str)
         self.assertIn("not a paramstyle", errorvalue)
@@ -180,7 +182,7 @@ class CommonDBTests(unittest.TestCase):
         conn.errorhandler = lambda connection, cursor, errorclass, errorvalue: (
             received.append((connection, cursor, errorclass, errorvalue))
         )  # does not raise anything
-        conn.paramstyle = "not a paramstyle"
+        conn.paramstyle = "not a paramstyle"  # pyright: ignore[reportAttributeAccessIssue]
         self.assertEqual(len(received), 1)
         connection, cursor, errorclass, errorvalue = received[0]
         self.assertIs(connection, conn)
@@ -213,6 +215,7 @@ class CommonDBTests(unittest.TestCase):
             crsr.execute(f"SELECT fldData,fld2 FROM xx_{config.tmp} ORDER BY fldData")
 
             rows = crsr.fetchall()
+            assert isinstance(rows, api.SQLrows)  # noqa: S101 # For type-checking purposes
             row = rows[0]
             self.assertEqual(row[0], "gabbagabba")
             row = rows[1]
@@ -657,6 +660,7 @@ class CommonDBTests(unittest.TestCase):
                 [fldId],
             )
             rec = crsr.fetchone()
+            assert isinstance(rec, api.SQLrow)  # noqa: S101 # For type-checking purposes
             # check that stepping through an emulated row works
             for j in range(len(inParam)):
                 self.assertEqual(rec[j], inParam[j])
@@ -679,6 +683,7 @@ class CommonDBTests(unittest.TestCase):
         # note that the fields vv        vv     vv    are out of order
         crsr.execute(f"select fldThree,fldFour,fldTwo from xx_{config.tmp}")
         recs = crsr.fetchall()
+        assert isinstance(recs, api.SQLrows)  # noqa: S101 # For type-checking purposes
         self.assertEqual(recs[1][0], 103)
         self.assertEqual(recs[0][1], 4)
         self.assertEqual(recs[1]["fldFour"], 104)
@@ -1051,9 +1056,10 @@ class CommonDBTests(unittest.TestCase):
                 selectSql
             )  # closing the connection should _not_ have forced rollback
             row = crsr.fetchone()
+            assert isinstance(row, api.SQLrow)  # noqa: S101 # For type-checking purposes
             self.assertEqual(row.s, xs)
             self.assertEqual(row.i, xi)
-            self.assertAlmostEqual(row.f, xf)
+            self.assertAlmostEqual(row.f, xf)  # pyright: ignore[reportCallIssue, reportArgumentType] # Let it fail if None
         self.helpRollbackTblTemp()
 
 
