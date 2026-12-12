@@ -309,7 +309,6 @@ PyObject *pythoncom_StgOpenStorageEx(PyObject *self, PyObject *args, PyObject *k
     VOID *reserved = NULL;
     IID riid;
     STGOPTIONS *pstgoptions = NULL;
-    HRESULT hr;
     void *ret;
 
     static char *keywords[] = {"Name", "Mode", "stgfmt", "Attrs", "riid", "StgOptions", NULL};
@@ -331,7 +330,7 @@ PyObject *pythoncom_StgOpenStorageEx(PyObject *self, PyObject *args, PyObject *k
         return NULL;
 
     PY_INTERFACE_PRECALL;
-    hr = StgOpenStorageEx(fname, mode, stgfmt, attrs, pstgoptions, reserved, riid, &ret);
+    HRESULT hr = StgOpenStorageEx(fname, mode, stgfmt, attrs, pstgoptions, reserved, riid, &ret);
     PY_INTERFACE_POSTCALL;
     if (pstgoptions)
         delete (pstgoptions);

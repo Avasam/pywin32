@@ -959,7 +959,6 @@ static PyObject *PyNetGetJoinInformation(PyObject *self, PyObject *args)
 {
     PyObject *obServer = Py_None;
     WCHAR *server = NULL;
-    ;
     WCHAR *result = NULL;
     PyObject *ret = NULL;
     NET_API_STATUS err;

@@ -473,7 +473,7 @@ PyObject *PyACL::AddAccessDeniedAce(PyObject *self, PyObject *args)
 PyObject *addaceex(addaceexfunc addfunc, CHAR *funcname, PyACL *This, DWORD revision, DWORD aceflags, DWORD access,
                    PyObject *obSID)
 {
-    /* AddAccessAllowedAceEx and AddAccessDeniedAceEx have the same signature and semantics */
+    /* AddMandatoryAce, AddAccessAllowedAceEx and AddAccessDeniedAceEx have the same signature and semantics */
     PSID psid;
     BOOL bsuccess;
     PACL pacl = This->GetACL();

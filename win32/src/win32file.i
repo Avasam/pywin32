@@ -2200,8 +2200,7 @@ MyCopyEvent(PyObject *dict, WSANETWORKEVENTS *events, long event, int eventbit)
 
 // @pyswig dict|WSAEnumNetworkEvents|Return network events that caused the event associated with the socket to be signaled.
 // @rdesc A dictionary mapping network events that occurred for the specified socket since the last call to this function (e.g. FD_READ, FD_WRITE) to their associated error code, or 0 if the event occurred without an error. The events returned are a subset of events previously registered for this socket with WSAEventSelect.
-static PyObject*
-MyWSAEnumNetworkEvents(PyObject *self, PyObject *args)
+static PyObject* MyWSAEnumNetworkEvents(PyObject *self, PyObject *args)
 {
 	PyObject *socket, *event = NULL;
 	// @pyparm <o PySocket>|s||Socket to check for netork events, previously registered for network event notification with WSAEventSelect.
@@ -2798,8 +2797,7 @@ static PyObject *MyWaitCommEvent(PyObject *self, PyObject *args)
 %{
 // @pyswig string|SetVolumeMountPoint|Mounts the specified volume at the specified volume mount point.
 // @comm Accepts keyword args.
-static PyObject*
-py_SetVolumeMountPoint(PyObject	*self, PyObject	*args, PyObject *kwargs)
+static PyObject* py_SetVolumeMountPoint(PyObject *self, PyObject *args, PyObject *kwargs)
 {
 	// @ex Usage|SetVolumeMountPoint('h:\tmp\','c:\')
 	// @comm Note that both	parameters must	have trailing backslashes.
@@ -2832,8 +2830,7 @@ PyCFunction pfnpy_SetVolumeMountPoint=(PyCFunction)py_SetVolumeMountPoint;
 
 // @pyswig |DeleteVolumeMountPoint|Unmounts the volume from the specified volume mount point.
 // @comm Accepts keyword args.
-static PyObject*
-py_DeleteVolumeMountPoint(PyObject *self, PyObject *args, PyObject *kwargs)
+static PyObject* py_DeleteVolumeMountPoint(PyObject *self, PyObject *args, PyObject *kwargs)
 {
 	// @ex Usage|DeleteVolumeMountPoint('h:\tmp\')
 	// @comm Throws	an error if	it is not a	valid mount	point, returns None	on success.
@@ -2967,8 +2964,7 @@ static PyObject *py_GetVolumePathNamesForVolumeName(PyObject *self, PyObject *ar
 PyCFunction pfnpy_GetVolumePathNamesForVolumeName=(PyCFunction)py_GetVolumePathNamesForVolumeName;
 
 // @pyswig |CreateHardLink|Establishes an NTFS hard link between an existing file and a new file.
-static PyObject*
-py_CreateHardLink(PyObject *self, PyObject *args, PyObject *kwargs)
+static PyObject* py_CreateHardLink(PyObject *self, PyObject *args, PyObject *kwargs)
 {
     // @comm  An NTFS hard link is similar to a POSIX hard link.
     // <nl>This function creates a second directory entry for an existing file, can be different name in
@@ -3063,8 +3059,7 @@ static PyObject *py_CreateSymbolicLink(PyObject *self, PyObject *args, PyObject 
 PyCFunction pfnpy_CreateSymbolicLink=(PyCFunction)py_CreateSymbolicLink;
 
 // @pyswig |EncryptFile|Encrypts specified file (requires Win2k or higher and NTFS)
-static PyObject*
-py_EncryptFile(PyObject *self, PyObject *args)
+static PyObject* py_EncryptFile(PyObject *self, PyObject *args)
 {
 	// @pyparm string|filename||File to encrypt
 	PyObject *ret=NULL, *obfname=NULL;
@@ -3084,8 +3079,7 @@ py_EncryptFile(PyObject *self, PyObject *args)
 }
 
 // @pyswig |DecryptFile|Decrypts specified file (requires Win2k or higher and NTFS)
-static PyObject*
-py_DecryptFile(PyObject *self, PyObject *args)
+static PyObject* py_DecryptFile(PyObject *self, PyObject *args)
 {
 	// @pyparm string|filename||File to decrypt
 	PyObject *ret=NULL, *obfname=NULL;
@@ -3106,8 +3100,7 @@ py_DecryptFile(PyObject *self, PyObject *args)
 }
 
 // @pyswig |EncryptionDisable|Enables/disables encryption for a directory (requires Win2k or higher and NTFS)
-static PyObject*
-py_EncryptionDisable(PyObject *self, PyObject *args)
+static PyObject* py_EncryptionDisable(PyObject *self, PyObject *args)
 {
 	// @pyparm string|DirName||Directory to enable or disable
 	// @pyparm boolean|Disable||Set to False to enable encryption
@@ -3133,8 +3126,7 @@ py_EncryptionDisable(PyObject *self, PyObject *args)
 // FILE_IS_ENCRYPTED, FILE_SYSTEM_ATTR, FILE_ROOT_DIR, FILE_SYSTEM_DIR,
 // FILE_UNKNOWN, FILE_SYSTEM_NOT_SUPPORT, FILE_USER_DISALLOWED,
 // or FILE_READ_ONLY
-static PyObject*
-py_FileEncryptionStatus(PyObject *self, PyObject *args)
+static PyObject* py_FileEncryptionStatus(PyObject *self, PyObject *args)
 {
 	// @pyparm string|FileName||file to query
 	PyObject *ret=NULL, *obfname=NULL;
@@ -3424,8 +3416,7 @@ BOOL PyWinObject_AsPENCRYPTION_CERTIFICATE_HASH_LIST(PyObject *obhash_list, PENC
 
 
 // @pyswig (<o PySID>,bytes,string)|QueryUsersOnEncryptedFile|Returns list of users for an encrypted file as tuples of (SID, certificate hash blob, display info)
-static PyObject*
-py_QueryUsersOnEncryptedFile(PyObject *self, PyObject *args)
+static PyObject* py_QueryUsersOnEncryptedFile(PyObject *self, PyObject *args)
 {
 	// @pyparm string|FileName||file to query
 	PyObject *ret=NULL, *obfname=NULL, *ret_item=NULL;
@@ -3453,8 +3444,7 @@ py_QueryUsersOnEncryptedFile(PyObject *self, PyObject *args)
 
 // @pyswig (<o PySID>,bytes,string)|QueryRecoveryAgentsOnEncryptedFile|Lists recovery agents for file as a tuple of tuples.
 // @rdesc The result is a tuple of tuples - ((SID, certificate hash blob, display info),....)
-static PyObject*
-py_QueryRecoveryAgentsOnEncryptedFile(PyObject *self, PyObject *args)
+static PyObject* py_QueryRecoveryAgentsOnEncryptedFile(PyObject *self, PyObject *args)
 {
 	// @pyparm string|FileName||file to query
 	PyObject *ret=NULL, *obfname=NULL, *ret_item=NULL;
@@ -3481,8 +3471,7 @@ py_QueryRecoveryAgentsOnEncryptedFile(PyObject *self, PyObject *args)
 }
 
 // @pyswig |RemoveUsersFromEncryptedFile|Removes specified certificates from file - if certificate is not found, it is ignored
-static PyObject*
-py_RemoveUsersFromEncryptedFile(PyObject *self, PyObject *args)
+static PyObject* py_RemoveUsersFromEncryptedFile(PyObject *self, PyObject *args)
 {
 	// @pyparm string|FileName||File from which to remove users
 	// @pyparm ((<o PySID>,bytes,string),...)|pHashes||Sequence representing an ENCRYPTION_CERTIFICATE_HASH_LIST structure, as returned by QueryUsersOnEncryptedFile
@@ -3512,8 +3501,7 @@ py_RemoveUsersFromEncryptedFile(PyObject *self, PyObject *args)
 }
 
 // @pyswig |AddUsersToEncryptedFile|Allows user identified by SID and EFS certificate access to decrypt specified file
-static PyObject*
-py_AddUsersToEncryptedFile(PyObject *self, PyObject *args)
+static PyObject* py_AddUsersToEncryptedFile(PyObject *self, PyObject *args)
 {
 	// @pyparm string|FileName||File that additional users will be allowed to decrypt
 	// @pyparm ((<o PySID>,string,int),...)|pUsers||Sequence representing
@@ -3584,8 +3572,7 @@ PyCFunction pfnpy_DuplicateEncryptionInfoFile=(PyCFunction)py_DuplicateEncryptio
 // If Buffer is None, a new buffer will be created of size NbrOfBytesToRead that can be passed
 //	back in subsequent calls
 
-static PyObject*
-py_BackupRead(PyObject *self, PyObject *args)
+static PyObject* py_BackupRead(PyObject *self, PyObject *args)
 {
 	// @pyparm <o PyHANDLE>|hFile||File handle opened by CreateFile
 	// @pyparm int|NumberOfBytesToRead||Number of bytes to be read from file
@@ -3635,8 +3622,7 @@ py_BackupRead(PyObject *self, PyObject *args)
 // @comm Function will only seek to end of current stream, used to seek past bad data
 //    or find beginning position for read of next stream
 // Returns number of bytes actually moved
-static PyObject*
-py_BackupSeek(PyObject *self, PyObject *args)
+static PyObject* py_BackupSeek(PyObject *self, PyObject *args)
 {
 	// @pyparm <o PyHANDLE>|hFile||File handle used by a BackupRead operation
 	// @pyparm long|NumberOfBytesToSeek||Number of bytes to move forward in current stream
@@ -3670,8 +3656,7 @@ py_BackupSeek(PyObject *self, PyObject *args)
 
 // @pyswig (int,int)|BackupWrite|Restores file data
 // @comm Returns number of bytes written and context pointer for next operation
-static PyObject*
-py_BackupWrite(PyObject *self, PyObject *args)
+static PyObject* py_BackupWrite(PyObject *self, PyObject *args)
 {
 	// @pyparm <o PyHANDLE>|hFile||File handle opened by CreateFile
 	// @pyparm int|NumberOfBytesToWrite||Length of data to be written to file
@@ -3786,8 +3771,7 @@ DWORD CALLBACK CopyFileEx_ProgressRoutine(
 // @pyseeapi CopyFileTransacted
 // @comm Accepts keyword args.
 // @comm The Transaction arg can be passed to invoke CopyFileTransacted
-static PyObject*
-py_CopyFileEx(PyObject *self, PyObject *args, PyObject *kwargs)
+static PyObject* py_CopyFileEx(PyObject *self, PyObject *args, PyObject *kwargs)
 {
 	PyObject *obsrc, *obdst, *obcallback=Py_None, *obdata=Py_None, *ret=NULL;
 	PyObject *obtrans=Py_None;
@@ -3851,8 +3835,7 @@ PyCFunction pfnpy_CopyFileEx=(PyCFunction)py_CopyFileEx;
 // @pyswig |MoveFileWithProgress|Moves a file, and reports progress to a callback function
 // @comm Accepts keyword arguments.
 // @comm The Transaction arg can be passed to invoke MoveFileTransacted
-static PyObject*
-py_MoveFileWithProgress(PyObject *self, PyObject *args, PyObject *kwargs)
+static PyObject* py_MoveFileWithProgress(PyObject *self, PyObject *args, PyObject *kwargs)
 {
 	PyObject *obsrc, *obdst, *obcallback=Py_None, *obdata=Py_None, *ret=NULL;
 	PyObject *obtrans=Py_None;
@@ -3912,8 +3895,7 @@ py_MoveFileWithProgress(PyObject *self, PyObject *args, PyObject *kwargs)
 PyCFunction pfnpy_MoveFileWithProgress=(PyCFunction)py_MoveFileWithProgress;
 
 // @pyswig |ReplaceFile|Replaces one file with another
-static PyObject*
-py_ReplaceFile(PyObject *self, PyObject *args)
+static PyObject* py_ReplaceFile(PyObject *self, PyObject *args)
 {
 	PyObject *obsrc, *obdst, *obbackup=Py_None, *obExclude=Py_None, *obReserved=Py_None, *ret=NULL;
 	WCHAR *src=NULL, *dst=NULL, *backup=NULL;
@@ -3969,8 +3951,7 @@ void encryptedfilecontextdestructor(PyObject *obctxt){
 // @rdesc Returns a PyCObject containing an operation context that can be passed to
 // <om win32file.ReadEncryptedFileRaw> or <om win32file.WriteEncryptedFileRaw>.  Context must be
 // destroyed using <om win32file.CloseEncryptedFileRaw>.
-static PyObject*
-py_OpenEncryptedFileRaw(PyObject *self, PyObject *args)
+static PyObject* py_OpenEncryptedFileRaw(PyObject *self, PyObject *args)
 {
 	PyObject *obfname, *ret=NULL;
 	DWORD flags, err;
@@ -4030,8 +4011,7 @@ DWORD WINAPI PyExportCallback(PBYTE file_data, PVOID callback_data, ULONG length
 }
 
 // @pyswig |ReadEncryptedFileRaw|Reads the encrypted bytes of a file for backup and restore purposes
-static PyObject*
-py_ReadEncryptedFileRaw(PyObject *self, PyObject *args)
+static PyObject* py_ReadEncryptedFileRaw(PyObject *self, PyObject *args)
 {
 	PyObject *obcallback, *obcallback_data, *obctxt;
 	PVOID ctxt;
@@ -4105,8 +4085,7 @@ DWORD WINAPI PyImportCallback(PBYTE file_data, PVOID callback_data, PULONG pleng
 }
 
 // @pyswig |WriteEncryptedFileRaw|Writes raw bytes to an encrypted file
-static PyObject*
-py_WriteEncryptedFileRaw(PyObject *self, PyObject *args)
+static PyObject* py_WriteEncryptedFileRaw(PyObject *self, PyObject *args)
 {
 	PyObject *obcallback, *obcallback_data, *obctxt;
 	PVOID ctxt;
@@ -4141,8 +4120,7 @@ py_WriteEncryptedFileRaw(PyObject *self, PyObject *args)
 }
 
 // @pyswig |CloseEncryptedFileRaw|Frees a context created by <om win32file.OpenEncryptedFileRaw>
-static PyObject*
-py_CloseEncryptedFileRaw(PyObject *self, PyObject *args)
+static PyObject* py_CloseEncryptedFileRaw(PyObject *self, PyObject *args)
 {
 	PyObject *obctxt;
 	if (!PyArg_ParseTuple(args, "O:CloseEncryptedFileRaw",
@@ -4721,7 +4699,6 @@ PyCFunction pfnpy_FindStreams=(PyCFunction)py_FindStreams;
 // @comm If Transaction is specified, a transacted search is performed using FindFirstFileNameTransactedW
 static PyObject *py_FindFileNames(PyObject *self, PyObject *args, PyObject *kwargs)
 {
-
 	PyObject *obfname, *obtrans=Py_None, *ret=NULL, *ret_item;
 	WCHAR *fname=NULL, *linkname=NULL;
 	HANDLE hfind=INVALID_HANDLE_VALUE, htrans=NULL;
