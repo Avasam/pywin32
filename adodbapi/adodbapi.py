@@ -236,11 +236,10 @@ class Connection:
         self.cursors = weakref.WeakValueDictionary[int, Cursor]()
         self.dbms_name = ""
         self.dbms_version = ""
-        # None: use the standard error handler for this instance
         self.errorhandler: (
             Callable[[Connection, Cursor | None, type[api.Error], object], object]
             | None
-        ) = None
+        ) = None  # Use the standard error handler for this instance
         self.transaction_level = 0  # 0 == Not in a transaction, at the top level
         self._autocommit = False
         self.messages: list[tuple[type[api.Error], object]] = []

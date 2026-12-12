@@ -59,7 +59,6 @@ from adodbapi import is64bit
 print(f"{sys.version=}, {platform.node()=}, {is64bit.os()=}, {is64bit.Python()=}")
 print(adodbapi.version)
 
-
 verbose: int | bool = False
 for a in sys.argv:
     if a.startswith("--verbose"):

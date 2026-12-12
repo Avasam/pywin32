@@ -111,13 +111,10 @@ class DatabaseAPI20Test(unittest.TestCase):
         # This should be set by the TestCase subclass,
         # we're just pretending it's always adodbapi module here
         # for static-typing purposes.
-        # import adodbapi as driver  # noqa: PLC0415 # pyright: ignore[reportMissingImports] # False positive ???
-        import adodbapi
-
-        driver = adodbapi
-        """The self.driver module.
-        This should be the module where the 'connect' method is to be found."""
+        import adodbapi as driver
     else:
+        # The self.driver module. This should be the module where the 'connect'
+        # method is to be found
         driver = None
     connect_args: ClassVar[tuple[str, ...]] = ()
     """List of arguments to pass to connect"""

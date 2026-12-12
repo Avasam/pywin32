@@ -85,7 +85,7 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
         return self.id().split(".")[-1]
 
     def setUp(self):
-        # Call superclass setUp In case this does something in the future
+        # Call superclass setUp in case this does something in the future
         dbapi20.DatabaseAPI20Test.setUp(self)
         if self.getTestMethodName() == "test_callproc":
             con = self._connect()
@@ -159,7 +159,7 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
 
             cur.callproc("deleteme")
             numberofrows = cur.fetchone()
-            assert numberofrows is not None  # noqa: S101 # Can't use assertIsNotNone statically
+            assert isinstance(numberofrows, adodbapi.apibase.SQLrow)  # noqa: S101 # For type-checking purposes
             self.assertEqual(numberofrows[0], 6)
             self.assertTrue(cur.nextset())
             names = cur.fetchall()
