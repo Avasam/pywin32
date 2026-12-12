@@ -431,7 +431,7 @@ PyObject *PyACL::AddAccessAllowedAce(PyObject *self, PyObject *args)
         if (!PyArg_ParseTuple(args, "llO:AddAccessAllowedAce", &revision, &access, &obSID))
             return NULL;
     }
-    return addaceorig(::AddAccessAllowedAce, "AddAccesAllowedAce", (PyACL *)self, revision, access, obSID);
+    return addaceorig(::AddAccessAllowedAce, "AddAccessAllowedAce", (PyACL *)self, revision, access, obSID);
 
     // @comm Note that early versions of this function supported only
     // two arguments.  This has been deprecated in preference of the

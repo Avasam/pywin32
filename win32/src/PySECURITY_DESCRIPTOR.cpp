@@ -6,9 +6,6 @@
 #include "PySecurityObjects.h"
 #include "structmember.h"
 
-BOOL(WINAPI *setsecuritydescriptorcontrol)
-(PSECURITY_DESCRIPTOR, SECURITY_DESCRIPTOR_CONTROL, SECURITY_DESCRIPTOR_CONTROL) = NULL;
-
 void FreeSD_DACL(PSECURITY_DESCRIPTOR psd)
 {
     // free DACL associated with an absolute SECURITY_DESCRIPTOR
@@ -86,8 +83,6 @@ PyObject *PyWinMethod_NewSECURITY_DESCRIPTOR(PyObject *self, PyObject *args)
     if (PyArg_ParseTuple(args, "|l:SECURITY_DESCRIPTOR", &descriptor_len)) {
         PyObject *ret = new PySECURITY_DESCRIPTOR(descriptor_len);
         if (((PySECURITY_DESCRIPTOR *)ret)->GetSD() == NULL) {
-            if (!PyErr_Occurred())
-                PyErr_SetString(PyExc_NotImplementedError, "Security descriptors are not supported on this platform");
             Py_DECREF(ret);
             ret = NULL;
         }

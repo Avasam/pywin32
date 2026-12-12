@@ -5,8 +5,7 @@ typedef BOOL(WINAPI *addacefunc)(PACL, DWORD, DWORD, PSID);
 typedef BOOL(WINAPI *addaceexfunc)(PACL, DWORD, DWORD, DWORD, PSID);
 typedef BOOL(WINAPI *addobjectacefunc)(PACL, DWORD, DWORD, DWORD, GUID *, GUID *, PSID);
 
-// To do - rationalize PySECURITY_ATTRIBUTES and SECURITY_DESCRIPTOR
-// objects.
+// To do - rationalize PySECURITY_ATTRIBUTES and SECURITY_DESCRIPTOR objects.
 class PYWINTYPES_EXPORT PySECURITY_ATTRIBUTES : public PyObject {
    public:
     SECURITY_ATTRIBUTES *GetSA() { return &m_sa; }

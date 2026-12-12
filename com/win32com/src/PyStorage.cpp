@@ -299,8 +299,7 @@ PyObject *pythoncom_StgOpenStorage(PyObject *self, PyObject *args)
     return PyCom_PyObjectFromIUnknown(pResult, IID_IStorage, FALSE);
 }
 
-// @pymethod <o PyIStorage>|pythoncom|StgOpenStorageEx|Advanced version of StgOpenStorage, win2k or better
-// @comm Requires Win2k or later
+// @pymethod <o PyIStorage>|pythoncom|StgOpenStorageEx|Advanced version of StgOpenStorage
 // @comm Accepts keyword args
 PyObject *pythoncom_StgOpenStorageEx(PyObject *self, PyObject *args, PyObject *kwargs)
 {
@@ -341,7 +340,6 @@ PyObject *pythoncom_StgOpenStorageEx(PyObject *self, PyObject *args, PyObject *k
 }
 
 // @pymethod <o PyIStorage>|pythoncom|StgCreateStorageEx|Creates a new structured storage file or property set
-// @comm Requires Win2k or later
 // @comm Accepts keyword args
 PyObject *pythoncom_StgCreateStorageEx(PyObject *self, PyObject *args, PyObject *kwargs)
 {
