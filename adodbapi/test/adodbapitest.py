@@ -39,6 +39,7 @@ import unittest
 from abc import abstractmethod
 from collections.abc import Callable
 from pathlib import Path
+from typing import Generic, TypeVar
 from unittest import mock
 
 import adodbapitestconfig as config  # run the configuration module. # will set sys.path to find correct version of adodbapi
@@ -71,7 +72,7 @@ class CommonDBTests(unittest.TestCase):
         raise NotImplementedError
 
     @abstractmethod
-    def getAnotherConnection(self, addkeys=None):
+    def getAnotherConnection(self, addkeys=None) -> api.Connection:
         raise NotImplementedError
 
     def getCursor(self):
@@ -1435,9 +1436,12 @@ class TestADOwithPostgres(CommonDBTests):
     #         pass
 
 
-class TimeConverterInterfaceTest(unittest.TestCase):
+_TimeConverterT = TypeVar("_TimeConverterT", bound=api.TimeConverter)
+
+
+class TimeConverterInterfaceTest(unittest.TestCase, Generic[_TimeConverterT]):
     # Must be set by subclasses
-    tc: api.TimeConverter
+    tc: _TimeConverterT
 
     def testIDate(self):
         self.assertTrue(self.tc.Date(1990, 2, 2))
@@ -1481,7 +1485,7 @@ class TimeConverterInterfaceTest(unittest.TestCase):
         self.assertEqual(str(iso[:10]), "2003-05-02")
 
 
-class TestPythonTimeConverter(TimeConverterInterfaceTest):
+class TestPythonTimeConverter(TimeConverterInterfaceTest[api.pythonTimeConverter]):
     def setUp(self):
         self.tc = api.pythonTimeConverter()
 
@@ -1530,7 +1534,9 @@ class TestPythonTimeConverter(TimeConverterInterfaceTest):
         self.assertLess(obj, t2)
 
 
-class TestPythonDateTimeConverter(TimeConverterInterfaceTest):
+class TestPythonDateTimeConverter(
+    TimeConverterInterfaceTest[api.pythonDateTimeConverter]
+):
     def setUp(self):
         self.tc = api.pythonDateTimeConverter()
 

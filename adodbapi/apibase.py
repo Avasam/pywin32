@@ -12,6 +12,7 @@ import decimal
 import numbers
 import sys
 import time
+from abc import abstractmethod
 from collections.abc import Callable, Iterable, Mapping
 from typing import TYPE_CHECKING, Any, Literal, NoReturn, get_args, overload
 
@@ -193,23 +194,29 @@ class TimeConverter:  # this is a generic time converter skeleton
         fractPart = float(ms) / 86400000000.0
         return integerPart + fractPart
 
-    def DateObjectFromCOMDate(self, comDate):
+    @abstractmethod
+    def DateObjectFromCOMDate(self, comDate) -> datetime.datetime | time.struct_time:
         """Returns an object of the wanted type from a ComDate"""
-        raise NotImplementedError  # "Abstract class"
+        raise NotImplementedError
 
-    def Date(self, year, month, day):
+    @abstractmethod
+    def Date(self, year, month, day) -> datetime.date | time.struct_time:
         """This function constructs an object holding a date value."""
-        raise NotImplementedError  # "Abstract class"
+        raise NotImplementedError
 
-    def Time(self, hour, minute, second):
+    @abstractmethod
+    def Time(self, hour, minute, second) -> datetime.time | time.struct_time:
         """This function constructs an object holding a time value."""
-        raise NotImplementedError  # "Abstract class"
+        raise NotImplementedError
 
-    def Timestamp(self, year, month, day, hour, minute, second):
+    @abstractmethod
+    def Timestamp(
+        self, year, month, day, hour, minute, second
+    ) -> datetime.datetime | time.struct_time:
         """This function constructs an object holding a time stamp value."""
-        raise NotImplementedError  # "Abstract class"
-        # all purpose date to ISO format converter
+        raise NotImplementedError
 
+    # All purpose date to ISO format converter
     def DateObjectToIsoFormatString(self, obj):
         """This function should return a string in the format 'YYYY-MM-dd HH:MM:SS:ms' (ms optional)"""
         try:  # most likely, a datetime.datetime
