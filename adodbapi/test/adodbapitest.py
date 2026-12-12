@@ -84,7 +84,10 @@ class CommonDBTests(unittest.TestCase):
 
     def testErrorHandlerInherits(self):
         conn = self.getConnection()
-        mycallable = lambda connection, cursor, errorclass, errorvalue: 1
+
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
         conn.errorhandler = mycallable
         crsr = conn.cursor()
         self.assertEqual(
@@ -106,9 +109,11 @@ class CommonDBTests(unittest.TestCase):
 
     def testOwnErrorHandlerConnection(self):
         conn = self.getConnection()
-        conn.errorhandler = (
-            lambda connection, cursor, errorclass, errorvalue: None
-        )  # does not raise anything
+
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
+        conn.errorhandler = mycallable
         conn.close()
         conn.commit()  # Should not be able to use connection after it is closed
         self.assertEqual(len(conn.messages), 0)
@@ -138,9 +143,11 @@ class CommonDBTests(unittest.TestCase):
 
     def testOwnErrorHandlerCursor(self):
         crsr = self.getConnection().cursor()
-        crsr.errorhandler = (
-            lambda connection, cursor, errorclass, errorvalue: None
-        )  # does not raise anything
+
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            return  # does not raise anything
+
+        crsr.errorhandler = mycallable
         crsr.execute("SELECT abbtytddrf FROM dasdasd")
         self.assertEqual(len(crsr.messages), 0)
 
@@ -180,9 +187,12 @@ class CommonDBTests(unittest.TestCase):
     def testOwnErrorHandlerReceivesConstructionArgument(self):
         received = []
         conn = self.getConnection()
-        conn.errorhandler = lambda connection, cursor, errorclass, errorvalue: (
+
+        def mycallable(connection, cursor, errorclass, errorvalue):
+            # does not raise anything
             received.append((connection, cursor, errorclass, errorvalue))
-        )  # does not raise anything
+
+        conn.errorhandler = mycallable
         conn.paramstyle = "not a paramstyle"  # pyright: ignore[reportAttributeAccessIssue]
         self.assertEqual(len(received), 1)
         connection, cursor, errorclass, errorvalue = received[0]
