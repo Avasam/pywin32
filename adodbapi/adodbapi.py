@@ -733,6 +733,9 @@ class Cursor:
             pass
 
     def _new_command(self, command_type=adc.adCmdText):
+        # In case this method returns early and self.errorhandler doesn't raise,
+        # drop the previous cmd so any later use fails loudly.
+        self.__dict__.pop("cmd", None)
         self.messages = []
 
         if self.connection is None:
@@ -859,7 +862,7 @@ class Cursor:
     ):
         self.parameters = parameters
         if parameters is None:
-            parameters = {}
+            parameters = ()
 
         # Note: ADO does not preserve the parameter list, even if "Prepared" is True, so we must build every time.
         parameters_known = False
@@ -881,7 +884,7 @@ class Cursor:
                     raise api.ProgrammingError(
                         f"You must supply {self.cmd.Parameters.Count - 1} parameters for this stored procedure"
                     )
-        if sproc or parameters != []:
+        if sproc or parameters:
             i = 0
             if parameters_known:  # use ado parameter list
                 if self._parameter_names:  # named parameters

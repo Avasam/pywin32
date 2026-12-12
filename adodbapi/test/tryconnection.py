@@ -1,10 +1,11 @@
 from collections.abc import Callable
 from typing import cast
 
-import adodbapi
-
 
 def try_connection(verbose, *args, **kwargs):
+    # Must lazy import to make sure we respect --package sys.path hack
+    import adodbapi
+
     dbconnect = adodbapi.connect
     try:
         s = dbconnect(*args, **kwargs)  # connect to server
