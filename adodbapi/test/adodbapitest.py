@@ -83,11 +83,10 @@ class CommonDBTests(unittest.TestCase):
         self.assertEqual(crsr.__class__.__name__, "Cursor")
 
     def testErrorHandlerInherits(self):
-        conn = self.getConnection()
-
         def mycallable(connection, cursor, errorclass, errorvalue):
             return  # does not raise anything
 
+        conn = self.getConnection()
         conn.errorhandler = mycallable
         crsr = conn.cursor()
         self.assertEqual(
@@ -108,11 +107,10 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(conn.messages[0][0], api.ProgrammingError)
 
     def testOwnErrorHandlerConnection(self):
-        conn = self.getConnection()
-
         def mycallable(connection, cursor, errorclass, errorvalue):
             return  # does not raise anything
 
+        conn = self.getConnection()
         conn.errorhandler = mycallable
         conn.close()
         conn.commit()  # Should not be able to use connection after it is closed
@@ -142,11 +140,10 @@ class CommonDBTests(unittest.TestCase):
             self.assertEqual(crsr.messages[0][0], api.DatabaseError)
 
     def testOwnErrorHandlerCursor(self):
-        crsr = self.getConnection().cursor()
-
         def mycallable(connection, cursor, errorclass, errorvalue):
             return  # does not raise anything
 
+        crsr = self.getConnection().cursor()
         crsr.errorhandler = mycallable
         crsr.execute("SELECT abbtytddrf FROM dasdasd")
         self.assertEqual(len(crsr.messages), 0)
@@ -186,12 +183,12 @@ class CommonDBTests(unittest.TestCase):
 
     def testOwnErrorHandlerReceivesConstructionArgument(self):
         received = []
-        conn = self.getConnection()
 
         def mycallable(connection, cursor, errorclass, errorvalue):
             # does not raise anything
             received.append((connection, cursor, errorclass, errorvalue))
 
+        conn = self.getConnection()
         conn.errorhandler = mycallable
         conn.paramstyle = "not a paramstyle"  # pyright: ignore[reportAttributeAccessIssue]
         self.assertEqual(len(received), 1)
