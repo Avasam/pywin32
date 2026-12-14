@@ -36,12 +36,11 @@ from .apibase import (
     threadsafety as threadsafety,
 )
 
-
-def Binary(aString):
-    """This function constructs an object capable of holding a binary (long) string value."""
-    return bytes(aString)
+version = "adodbapi v" + __version__
 
 
+# -----------------------------------------------------------
+# conversion functions mandated by PEP 249: https://peps.python.org/pep-0249/#type-objects-and-constructors
 def Date(year, month, day):
     """This function constructs an object holding a date value."""
     return dateconverter.Date(year, month, day)
@@ -78,4 +77,6 @@ def TimestampFromTicks(ticks):
     return Timestamp(*time.gmtime(ticks)[:6])
 
 
-version = "adodbapi v" + __version__
+def Binary(aString):
+    """This function constructs an object capable of holding a binary (long) string value."""
+    return bytes(aString)
