@@ -187,8 +187,6 @@ jobs:
           if-no-files-found: error
 
   merge:
-    # TODO: Temporarily disabled while iterating on the Cygwin job, re-enable before merging
-    if: false
     runs-on: ubuntu-latest
     needs: [test, cross_compile_arm64]
     steps:
