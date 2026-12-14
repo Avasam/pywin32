@@ -24,7 +24,7 @@ select = [
   # PL
   # "RET",
   # "RUF",
-  "SIM", # flake8-simplify
+  # "SIM", # flake8-simplify
   "SLOT",
   "T10", # flake8-debugger
   # "TRY",
@@ -68,7 +68,11 @@ extend-ignore = [
   "UP015", # redundant-open-modes
   # No such concerns for stdlib
   "TC003", # typing-only-standard-library-import
+  # Actually slower
+  "SIM105",
   # "PERF203",
+  # TODO
+  "SIM905",
   # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
   "PLE0704", # misplaced-bare-raise
 ]

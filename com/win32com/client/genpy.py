@@ -1286,7 +1286,7 @@ class Generator:
             for key, value in oleItems.items():
                 items[key] = (value, None)
             for key, value in vtableItems.items():
-                existing = items.get(key, None)
+                existing = items.get(key)
                 if existing is not None:
                     new_val = existing[0], value
                 else:

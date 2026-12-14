@@ -10,7 +10,7 @@
 
 import bdb
 import os
-import pdb
+import pdb  # noqa: T100 # This is debugger code
 import string
 import sys
 import traceback
