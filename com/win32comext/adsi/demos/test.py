@@ -134,6 +134,7 @@ def DumpAllObjects():
 # Fill a map with VT_ datatypes, to give us better names:
 vt_map = {val: name for name, val in pythoncom.__dict__.items() if name[:3] == "VT_"}
 
+
 def DumpSchema2():
     "Dumps the schema using an alternative technique"
     path = f"LDAP://{server}schema"

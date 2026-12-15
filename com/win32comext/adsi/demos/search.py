@@ -1,20 +1,16 @@
-import pythoncom
 import pywintypes
 from win32com.adsi import adsi, adsicon
 from win32com.adsi.adsicon import *
 
 options = None  # set to optparse options object
 
-ADsTypeNameMap = {}
+ADsTypeNameMap: dict[int, str] = {
+    v: n for n, v in vars(adsicon).items() if n.startswith("ADSTYPE_")
+}
 
 
 def getADsTypeName(type_val: int) -> str:
     """Convert integer type to the 'typename' as known in the headerfiles."""
-    global ADsTypeNameMap
-    if not ADsTypeNameMap:
-        ADsTypeNameMap = {
-            v: n for n, v in adsicon.__dict__.items() if n.startswith("ADSTYPE_")
-        }
     return ADsTypeNameMap.get(type_val, hex(type_val))
 
 
@@ -26,12 +22,9 @@ def _sid_from_buffer(b):
     return str(pywintypes.SID(b))
 
 
-_null_converter = lambda x: x
-
 converters = {
     "objectGUID": _guid_from_buffer,
     "objectSid": _sid_from_buffer,
-    "instanceType": getADsTypeName,
 }
 
 
@@ -56,7 +49,7 @@ def print_attribute(col_data):
     prop_name, prop_type, values = col_data
     if values is not None:
         log(2, "property '%s' has type '%s'", prop_name, getADsTypeName(prop_type))
-        value = [converters.get(prop_name, _null_converter)(v[0]) for v in values]
+        value = [converters.get(prop_name, lambda x: x)(v[0]) for v in values]
         if len(value) == 1:
             value = value[0]
         print(f" {prop_name}={value!r}")
