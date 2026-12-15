@@ -30,8 +30,8 @@ from pywin.mfc import dialog, docview, window
 from . import scriptutils
 
 
-def getsubdirs(d):
-    dlist = []
+def getsubdirs(d: str) -> list[str]:
+    dlist: list[str] = []
     flist = glob.glob(d + "\\*")
     for f in flist:
         if os.path.isdir(f):
@@ -41,7 +41,7 @@ def getsubdirs(d):
 
 
 class dirpath:
-    def __init__(self, str, recurse=0):
+    def __init__(self, str: str, recurse=False):
         dp = str.split(";")
         dirs = {}
         for d in dp:
@@ -51,8 +51,7 @@ class dirpath:
                     dirs[d] = None
                     if recurse:
                         subdirs = getsubdirs(d)
-                        for sd in subdirs:
-                            dirs.setdefault(sd.lower(), None)
+                        dirs.update(dict.fromkeys(sd.lower() for sd in subdirs))
             elif os.path.isfile(d):
                 pass
             else:
@@ -88,9 +87,7 @@ class dirpath:
                             dirs[xd] = None
                             if recurse:
                                 subdirs = getsubdirs(xd)
-                                for sd in subdirs:
-                                    sd = sd.lower()
-                                    dirs.setdefault(sd, None)
+                                dirs.update(dict.fromkeys(sd.lower() for sd in subdirs))
         self.dirs = list(dirs)
 
     def __getitem__(self, key):

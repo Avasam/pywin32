@@ -217,9 +217,7 @@ class NCBStruct:
     def _unpack(self):
         items = struct.unpack(self._format, self._buffer_)
         assert len(items) == len(self._items), "unexpected number of items to unpack!"
-        self.__dict__.update(
-            {name: val for (format, name), val in zip(self._items, items)}
-        )
+        self.__dict__.update(zip((name for _, name in self._items), items))
 
     def __setattr__(self, attr, val):
         if attr not in self.__dict__ and attr[0] != "_":

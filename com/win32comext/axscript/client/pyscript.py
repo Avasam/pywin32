@@ -250,7 +250,9 @@ class PyScript(framework.COMScript):
                         subitem.name: subitem.attributeObject
                         for subitem in item.subItems.values()
                     }
-                    | {  # Also add all methods
+                )
+                self.globalNameSpaceModule.__dict__.update(
+                    {  # Also add all methods
                         name: getattr(item.dispatchContainer, name)
                         for name, entry in item.dispatchContainer._olerepr_.mapFuncs.items()
                         if not entry.hidden

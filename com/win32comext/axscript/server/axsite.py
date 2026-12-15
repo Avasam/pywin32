@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import pythoncom
 import winerror
 from win32com.axscript import axscript

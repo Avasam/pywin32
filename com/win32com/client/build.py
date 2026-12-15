@@ -617,19 +617,19 @@ def _BuildArgList(fdesc, names):
     """Builds list of args to the underlying Invoke method."""
     # Word has TypeInfo for Insert() method, but says "no args"
     numArgs = max(fdesc[6], len(fdesc[2]))
-    names = (
-        [
-            MakePublicAttributeName(f"arg{i}" if name is None else name)
-            # As per BuildCallList(), avoid huge lines.
-            # Hack a "\n" at the end of every 5th name
-            + ("\n\t\t\t" if (i % 5 == 0) else "")
-            # We've seen 'source safe' libraries offer the name of 'ret' params in
-            # 'names' - although we can't reproduce this, it would be insane to offer
-            # more args than we have arg infos for - hence the upper limit on names...
-            for i, name in enumerate(names[1 : (numArgs + 1)])
-        ]
-        + [f"arg{i}" for i in range(len(names) - 1, numArgs)]
-    )
+    # We've seen 'source safe' libraries offer the name of 'ret' params in
+    # 'names' - although we can't reproduce this, it would be insane to offer
+    # more args than we have arg infos for - hence the upper limit on names...
+    arg_names = list(names[1 : (numArgs + 1)])
+    # Pad with unnamed args, up to the number of arg infos
+    arg_names += [None] * (numArgs - len(arg_names))
+    names = [
+        MakePublicAttributeName(f"arg{i}" if name is None else name)
+        # As per BuildCallList(), avoid huge lines.
+        # Hack a "\n" at the end of every 5th name
+        + ("\n\t\t\t" if (i % 5 == 0) else "")
+        for i, name in enumerate(arg_names)
+    ]
 
     return "," + ", ".join(names)
 
