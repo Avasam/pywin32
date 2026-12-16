@@ -69,7 +69,7 @@ def StartServer(cmd, title=None, bCloseOnEnd=False, serverFlags=flags.SERVER_BES
     _thread.start_new_thread(ServerThread, (out, cmd, title, bCloseOnEnd))
 
 
-def ServerThread(myout, cmd, title, bCloseOnEnd):
+def ServerThread(myout, cmd, title, bCloseOnEnd: bool):
     try:
         writer.register(myout)
         print('Executing "%s"\n' % cmd)

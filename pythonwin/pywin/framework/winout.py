@@ -347,8 +347,8 @@ class WindowOutput(docview.DocTemplate):
         title=None -- What is the title of the window
         defSize=None -- What is the default size for the window - if this
                         is a string, the size will be loaded from the ini file.
-        queueing = flags.WQ_LINE -- When should output be written
-        bAutoRestore = True -- Should a minimized window be restored.
+        queueing=flags.WQ_LINE -- When should output be written
+        bAutoRestore=True -- Should a minimized window be restored.
         style -- Style for Window, or None for default.
         makeDoc, makeFrame, makeView -- Classes for frame, view and window respectively.
         """
