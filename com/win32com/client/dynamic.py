@@ -517,7 +517,7 @@ class CDispatch:
                 pass
         return res
 
-    def _FlagAsMethod(self, *methodNames):
+    def _FlagAsMethod(self, *methodNames: str) -> None:
         """Flag these attribute names as being methods.
         Some objects do not correctly differentiate methods and
         properties, leading to problems when calling these methods.

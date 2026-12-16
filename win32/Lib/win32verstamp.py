@@ -122,7 +122,7 @@ def VS_VERSION_INFO(maj, min, sub, build, sdata, vdata, debug=0, is_dll=1):
     return addlen(result)
 
 
-def stamp(pathname, options):
+def stamp(pathname: str, options: optparse.Values) -> None:
     # For some reason, the API functions report success if the file is open
     # but doesn't work!  Try and open the file for writing, just to see if it is
     # likely the stamp will work!
@@ -171,9 +171,9 @@ def stamp(pathname, options):
     sdata.update({k: "" for k, v in sdata.items() if v is None})
     vs = VS_VERSION_INFO(vmaj, vmin, vsub, vbuild, sdata, vdata, is_debug, is_dll)
 
-    h = BeginUpdateResource(pathname, 0)
+    h = BeginUpdateResource(pathname, False)
     UpdateResource(h, 16, 1, vs)
-    EndUpdateResource(h, 0)
+    EndUpdateResource(h, False)
 
     if options.verbose:
         print("Stamped:", pathname)

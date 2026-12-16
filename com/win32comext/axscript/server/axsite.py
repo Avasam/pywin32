@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pythoncom
 import winerror
 from win32com.axscript import axscript
@@ -72,7 +74,9 @@ class AXSite:
     _public_methods_ = IActiveScriptSite_methods
     _com_interfaces_ = [axscript.IID_IActiveScriptSite]
 
-    def __init__(self, objModel={}, engine=None, lcid=0):
+    def __init__(
+        self, objModel={}, engine: str | AXEngine | None = None, lcid: int = 0
+    ):
         self.lcid = lcid
         # Gregs code did str.lower this - I think that is callers job if he wants!
         self.objModel = objModel.copy()
