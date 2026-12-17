@@ -416,7 +416,7 @@ def main():
         usage()
 
     if not doit:
-        return 0
+        return
     if len(args) == 0:
         rc = selecttlb.SelectTlb()
         if rc is None:
@@ -449,4 +449,4 @@ if __name__ == "__main__":
     rc = main()
     if rc:
         sys.exit(rc)
-    sys.exit(0)
+    sys.exit()
