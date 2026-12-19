@@ -1,0 +1,6 @@
+[pytest]
+# Only look in test folders: many demos are named like tests, and some do real work on import.
+python_files = [
+  "*/test/test_*.py",
+  "*/test/*_test.py",
+]

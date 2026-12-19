@@ -363,8 +363,6 @@ jobs:
           $ignores = @(
             # adodbapi threading tests run in adodbapi_test.yaml which setups database servers
             '--ignore=adodbapi/test/test_adodbapi_dbapi20.py'
-            # COM server, not a test. Makes later files import win32com from the source tree
-            '--ignore=com/win32com/servers/test_pycomtest.py'
             # Scripts creating real scheduled tasks on import, one fails during collection
             '--ignore=com/win32comext/taskscheduler'
             # 1 failed in 20.15s
@@ -380,7 +378,6 @@ jobs:
           $ignores = @(
             # Same as above
             '--ignore=adodbapi/test/test_adodbapi_dbapi20.py'
-            '--ignore=com/win32com/servers/test_pycomtest.py'
             '--ignore=com/win32comext/taskscheduler'
             '--ignore=pythonwin/pywin/test/test_exe.py'
             '--ignore=pythonwin/pywin/test/test_pywin.py'
