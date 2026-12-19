@@ -4,8 +4,9 @@ start a process with three inherited pipes.
 Try to write to and read from those.
 """
 
-import msvcrt
 import os
+import sys
+from msvcrt import open_osfhandle
 
 import win32api
 import win32con
@@ -94,16 +95,15 @@ class Process:
         win32file.CloseHandle(hStdout_w)
         win32file.CloseHandle(hStdin_r)
 
-        self.stdin = os.fdopen(msvcrt.open_osfhandle(self.hStdin_w, 0), "wb")
-        self.stdin.write("hmmmmm\r\n")
-        self.stdin.flush()
-        self.stdin.close()
+        # Detach the handles, as closing the file objects now closes them.
+        with os.fdopen(open_osfhandle(self.hStdin_w.Detach(), 0), "wb") as stdin:
+            stdin.write(b"hmmmmm\r\n")
 
-        self.stdout = os.fdopen(msvcrt.open_osfhandle(self.hStdout_r, 0), "rb")
-        print(f"Read on stdout: {self.stdout.read()!r}")
+        with os.fdopen(open_osfhandle(self.hStdout_r.Detach(), 0), "rb") as stdout:
+            print(f"Read on stdout: {stdout.read()!r}")
 
-        self.stderr = os.fdopen(msvcrt.open_osfhandle(self.hStderr_r, 0), "rb")
-        print(f"Read on stderr: {self.stderr.read()!r}")
+        with os.fdopen(open_osfhandle(self.hStderr_r.Detach(), 0), "rb") as stderr:
+            print(f"Read on stderr: {stderr.read()!r}")
 
 
 if __name__ == "__main__":
