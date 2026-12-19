@@ -1,4 +1,4 @@
-# errorSemantics.py
+# testErrorSemantics.py
 
 # Test the Python error handling semantics.  Specifically:
 #
