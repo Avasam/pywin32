@@ -195,7 +195,7 @@ static PyObject *dbiErrors[6]; /* 'cause I know about six DBI errors */
 static void odbcPrintError(HENV env, connectionObject *conn, HSTMT cur, const TCHAR *action)
 {
     TCHAR sqlState[256];
-    long nativeError;
+    SQLINTEGER nativeError;
     short pcbErrorMsg;
     TCHAR errorMsg[1000];
     PyObject *error;

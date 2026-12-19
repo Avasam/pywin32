@@ -5,7 +5,6 @@
 #include "PyWinTypes.h"
 #include "PyWinObjects.h"
 #include "malloc.h"
-#include "tchar.h"
 #include "locale.h"
 
 BOOL PyWinObject_AsPfnAllocatedWCHAR(PyObject *stringObject, void *(*pfnAllocator)(Py_ssize_t), WCHAR **ppResult,

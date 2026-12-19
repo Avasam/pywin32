@@ -5,7 +5,6 @@
 #include "PyWinTypes.h"
 #include "winperf.h"
 #include "pyperfmon.h"
-#include "tchar.h"
 
 BOOL PyWinObject_AsPyPERF_OBJECT_TYPE(PyObject *ob, PyPERF_OBJECT_TYPE **ppPyPERF_OBJECT_TYPE, BOOL bNoneOK /*= TRUE*/)
 {

@@ -48,7 +48,11 @@ void PyCom_ExcepInfoFromPyException(EXCEPINFO *pExcepInfo)
         size_t len = wcslen(szBaseMessage) + wcslen(szException) + 1;
         WCHAR *tempBuf = new WCHAR[len];
         if (tempBuf) {
-            _snwprintf(tempBuf, len, L"%s%s", szBaseMessage, szException);
+                #ifdef __CYGWIN__
+                    swprintf(tempBuf, len, L"%ls%ls", szBaseMessage, szException);
+                #else
+                    _snwprintf(tempBuf, len, L"%s%s", szBaseMessage, szException);
+                #endif
             pExcepInfo->bstrDescription = SysAllocString(tempBuf);
             delete[] tempBuf;
         }
@@ -460,7 +464,11 @@ static void _DoLogger(PyObject *logProvider, char *log_method, const WCHAR *fmt,
     PyErr_Fetch(&exc_typ, &exc_val, &exc_tb);
     PyObject *logger = NULL;
     WCHAR prefix[128];
-    _snwprintf(prefix, 128, L"pythoncom %hs: ", log_method);
+    #ifdef __CYGWIN__
+        swprintf(prefix, 128, L"pythoncom %hs: ", log_method);
+    #else
+        _snwprintf(prefix, 128, L"pythoncom %hs: ", log_method);
+    #endif
 
     if (logProvider) {
         logger = PyObject_CallMethod(logProvider, "_GetLogger_", NULL);

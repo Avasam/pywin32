@@ -309,7 +309,11 @@ int PyHANDLE::print(FILE *fp, int flags)
 PyObject *PyHANDLE::asStr(void)
 {
     WCHAR resBuf[160];
-    _snwprintf(resBuf, 160, L"<%hs:%Id>", GetTypeName(), (size_t)m_handle);
+    #ifdef __CYGWIN__
+        swprintf(resBuf, 160, L"<%hs:%zu>", GetTypeName(), (size_t)m_handle);
+    #else
+        _snwprintf(resBuf, 160, L"<%hs:%Id>", GetTypeName(), (size_t)m_handle);
+    #endif
     return PyWinCoreString_FromString(resBuf);
 }
 
