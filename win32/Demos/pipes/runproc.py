@@ -108,7 +108,6 @@ class Process:
 
 if __name__ == "__main__":
     p = Process()
-    exe = win32api.GetModuleFileName(0)
-    p.run(exe + " cat.py")
+    p.run(f'"{sys.executable}" cat.py')
 
 # end of runproc.py
