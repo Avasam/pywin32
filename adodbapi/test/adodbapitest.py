@@ -373,7 +373,7 @@ class CommonDBTests(unittest.TestCase):
             allowedReturnValues=[
                 "444444444444444444.00",
                 "444444444444444444,00",
-                decimal.Decimal("444444444444444444"),
+                decimal.Decimal(444444444444444444),
             ],
         )
         if self.getEngine() == "MSSQL":
@@ -1033,7 +1033,7 @@ class CommonDBTests(unittest.TestCase):
 
     def testExtendedTypeHandling(self):
         class XtendString(str):
-            pass
+            __slots__ = ()
 
         class XtendInt(int):
             pass

@@ -96,8 +96,6 @@ class FetchFailedError(OperationalError):
     returned. (Non-standard, added especially for django)
     """
 
-    pass
-
 
 # # # # # ----- Type Objects and Constructors ----- # # # # #
 # Many databases need to have the input in a particular format for binding to an operation's input parameters.
@@ -495,7 +493,9 @@ class MultiMap(dict[int, Callable[[Any], object]]):
         for k, v in aDict.items():
             self[k] = v  # we must call __setitem__
 
-    def __setitem__(self, adoType: Iterable[int] | int, cvtFn: Callable[[Any], object]):
+    def __setitem__(
+        self, adoType: Iterable[int] | int, cvtFn: Callable[[object], object]
+    ):
         """set a single item, or a whole iterable of items"""
         if isinstance(adoType, Iterable):
             # user passed us an iterable, set them individually

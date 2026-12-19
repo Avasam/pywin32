@@ -1219,7 +1219,7 @@ class Generator:
         print(file=stream)
 
     def generate_child(self, child, dir):
-        "Generate a single child.  May force a few children to be built as we generate deps"
+        """Generate a single child.  May force a few children to be built as we generate deps"""
         self.generate_type = GEN_DEMAND_CHILD
 
         la = self.typelib.GetLibAttr()
@@ -1286,7 +1286,7 @@ class Generator:
             for key, value in oleItems.items():
                 items[key] = (value, None)
             for key, value in vtableItems.items():
-                existing = items.get(key, None)
+                existing = items.get(key)
                 if existing is not None:
                     new_val = existing[0], value
                 else:
