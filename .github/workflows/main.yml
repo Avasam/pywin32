@@ -133,15 +133,10 @@ jobs:
       - name: Run pywin32 tests
         # The Visual Studio developer environment, for this step only, provides `midl`
         # (and the `cl` it preprocesses with), which pippo_server.py compiles pippo.idl with.
-        #
+        shell: &vs-dev-shell pwsh -Command "& (Join-Path (vswhere -latest -property installationPath) 'Common7\Tools\Launch-VsDevShell.ps1') -SkipAutomaticLocation; . '{0}'"
         # Run the tests directly from the source dir so support files (eg, .wav files etc)
         # can be found - they aren't installed into the Python tree.
-        shell: cmd
-        run: |
-          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set "VS_INSTALL_PATH=%%i"
-          call "%VS_INSTALL_PATH%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.python-architecture }} || exit /b 1
-          #
-          python win32/scripts/pywin32_testall.py -v -skip-adodbapi
+        run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
 
       - name: Build wheels
         # Free-threaded wheels aren't published. 3.15t x64's is built only for the adodbapi and pytest jobs.
@@ -356,12 +351,13 @@ jobs:
       - name: Install test dependencies
         run: "uv pip install --only-binary=:all: pytest-run-parallel"
 
-      # com/win32com/test/testall.py::PyCOMTest needs its server dll
+      # com/win32com/test/testArrays.py needs its server dll
       - *add-msbuild
       - *register-pycomtest
 
       # Temporary smoke test to differentiate pytest failures vs parallel threads failure
       - name: Run pytest
+        shell: *vs-dev-shell
         # The ignored paths are in PowerShell arrays because those can contain comments
         run: |
           $ignores = @(
@@ -379,6 +375,7 @@ jobs:
           pytest @ignores
 
       - name: Run pytest in parallel threads
+        shell: *vs-dev-shell
         run: |
           $ignores = @(
             # Same as above
