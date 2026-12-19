@@ -349,7 +349,7 @@ jobs:
       - name: Install pywin32 from this commit's wheel
         run: uv pip install --no-index --find-links=dist pywin32
       - name: Install test dependencies
-        run: "uv pip install --only-binary=:all: pytest-run-parallel"
+        run: "uv pip install --only-binary=:all: numpy pytest-run-parallel"
 
       # com/win32com/test/testArrays.py needs its server dll
       - *add-msbuild
@@ -358,36 +358,30 @@ jobs:
       # Temporary smoke test to differentiate pytest failures vs parallel threads failure
       - name: Run pytest
         shell: *vs-dev-shell
-        # The ignored paths are in PowerShell arrays because those can contain comments
-        run: |
-          $ignores = @(
-            # adodbapi threading tests run in adodbapi_test.yaml which setups database servers
-            '--ignore=adodbapi/test/test_adodbapi_dbapi20.py'
-            # Scripts creating real scheduled tasks on import, one fails during collection
-            '--ignore=com/win32comext/taskscheduler'
-            # 1 failed in 20.15s
-            '--ignore=pythonwin/pywin/test/test_exe.py'
-            # collected 10 but hangs
-            '--ignore=pythonwin/pywin/test/test_pywin.py'
-          )
-          pytest @ignores
+        # adodbapi threading tests run in adodbapi_test.yaml which setups database servers
+        run: pytest --ignore=adodbapi/test/test_adodbapi_dbapi20.py
 
       - name: Run pytest in parallel threads
         shell: *vs-dev-shell
+        # What pytest collects by default is configured in pytest.toml and conftest.py. Only CI-specific ignores go here.
+        # The ignored paths are in PowerShell arrays because those can contain comments
         run: |
           $ignores = @(
             # Same as above
             '--ignore=adodbapi/test/test_adodbapi_dbapi20.py'
-            '--ignore=com/win32comext/taskscheduler'
-            '--ignore=pythonwin/pywin/test/test_exe.py'
-            '--ignore=pythonwin/pywin/test/test_pywin.py'
-            # Pass the step above, but fail with pytest-run-parallel
+            # TODO: Not tried with pytest-run-parallel yet
+            '--ignore=com/win32com/test'
+            '--ignore=com/win32comext/axscript/test'
+            '--ignore=com/win32comext/shell/test'
+            # TODO: Pass the step above, but fail with pytest-run-parallel
             '--ignore=win32/test/test_clipboard.py'
             '--ignore=win32/test/test_win32api.py'
             '--ignore=win32/test/test_win32clipboard.py'
             '--ignore=win32/test/test_win32cred.py'
             '--ignore=win32/test/test_win32evtlogutil.py'
             '--ignore=win32/test/test_win32timezone.py'
+            # TODO: Also hangs: threads replace each other's self.addr, leaving test_transmit's listener without a client
+            '--ignore=win32/test/test_win32file.py'
           )
           pytest @ignores --iterations=3 --parallel-threads=auto
         # Show issues even if the previous step failed. But still fail the job
