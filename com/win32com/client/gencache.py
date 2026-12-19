@@ -42,11 +42,11 @@ from . import CLSIDToClass
 bForDemandDefault = 0  # Default value of bForDemand - toggle this to change the world - see also makepy.py
 
 # The global dictionary
-clsidToTypelib: dict[str, tuple[str, int, int, int]] = {}
+clsidToTypelib: dict[str, tuple[str, int, int | str, int | str]] = {}
 
 # If we have a different version of the typelib generated, this
 # maps the "requested version" to the "generated version".
-versionRedirectMap: dict[tuple[str, int, int, int], ModuleType | None] = {}
+versionRedirectMap: dict[tuple[str, int, int | str, int | str], ModuleType | None] = {}
 
 # There is no reason we *must* be readonly in a .zip, but we are now,
 # Rather than check for ".zip" or other tricks, PEP302 defines
@@ -665,8 +665,13 @@ def EnsureDispatch(
 
 
 def AddModuleToCache(
-    typelibclsid, lcid, major, minor, verbose=1, bFlushNow=not is_readonly
-):
+    typelibclsid,
+    lcid: int,
+    major: int | str,
+    minor: int | str,
+    verbose=True,
+    bFlushNow=not is_readonly,
+) -> None:
     """Add a newly generated file to the cache dictionary."""
     fname = GetGeneratedFileName(typelibclsid, lcid, major, minor)
     mod = _GetModule(fname)
@@ -676,12 +681,12 @@ def AddModuleToCache(
     info = str(typelibclsid), lcid, major, minor
     dict_modified = False
 
-    def SetTypelibForAllClsids(dict):
+    def SetTypelibForAllClsids(dict) -> None:
         nonlocal dict_modified
-        for clsid in dict:
-            if clsidToTypelib.get(clsid) != info:
-                clsidToTypelib[clsid] = info
-                dict_modified = True
+        new_ids = {clsid: info for clsid in dict if clsidToTypelib.get(clsid) != info}
+        if new_ids:
+            clsidToTypelib.update(new_ids)
+            dict_modified = True
 
     SetTypelibForAllClsids(mod.CLSIDToClassMap)
     SetTypelibForAllClsids(mod.CLSIDToPackageMap)
@@ -753,7 +758,7 @@ def _GetModule(fname) -> ModuleType:
     return sys.modules[mod_name]
 
 
-def Rebuild(verbose=1):
+def Rebuild(verbose=True) -> None:
     """Rebuild the cache indexes from the file system."""
     clsidToTypelib.clear()
     infos = GetGeneratedInfos()
@@ -764,7 +769,7 @@ def Rebuild(verbose=1):
         if verbose:
             print("Checking", GetGeneratedFileName(*info))
         try:
-            AddModuleToCache(iid, lcid, major, minor, verbose, 0)
+            AddModuleToCache(iid, lcid, major, minor, verbose, False)
         except:
             print(
                 "Could not add module {} - {}: {}".format(
@@ -814,11 +819,11 @@ if __name__ == "__main__":
     if len(sys.argv) == 1 or args:
         print(usage())
 
-    verbose = 1
+    verbose = True
     for opt, val in opts:
         if opt == "-d":  # Dump
             _Dump()
         if opt == "-r":
             Rebuild(verbose)
         if opt == "-q":
-            verbose = 0
+            verbose = False
