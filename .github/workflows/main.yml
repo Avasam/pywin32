@@ -133,10 +133,9 @@ jobs:
       - name: Run pywin32 tests
         # The Visual Studio developer environment, for this step only, provides `midl`
         # (and the `cl` it preprocesses with), which pippo_server.py compiles pippo.idl with.
-        #
+        shell: &vs-dev-shell pwsh -Command "& (Join-Path (vswhere -latest -property installationPath) 'Common7\Tools\Launch-VsDevShell.ps1') -SkipAutomaticLocation; . '{0}'"
         # Run the tests directly from the source dir so support files (eg, .wav files etc)
         # can be found - they aren't installed into the Python tree.
-        shell: &vs-dev-shell pwsh -Command "& (Join-Path (vswhere -latest -property installationPath) 'Common7\Tools\Launch-VsDevShell.ps1') -SkipAutomaticLocation; . '{0}'"
         run: python win32/scripts/pywin32_testall.py -v -skip-adodbapi
 
       - name: Build wheels
@@ -331,7 +330,7 @@ jobs:
   pytest:
     needs: build_and_test
     runs-on: windows-2022
-    timeout-minutes: *timeout-minutes
+    timeout-minutes: 10 # Much shorter: Likely to get stuck and doesn't build
     strategy:
       fail-fast: false
       matrix:
@@ -350,9 +349,9 @@ jobs:
       - name: Install pywin32 from this commit's wheel
         run: uv pip install --no-index --find-links=dist pywin32
       - name: Install test dependencies
-        run: "uv pip install --only-binary=:all: pytest-run-parallel"
+        run: "uv pip install --only-binary=:all: numpy pytest-run-parallel"
 
-      # com/win32com/test/testall.py::PyCOMTest needs its server dll
+      # com/win32com/test/testArrays.py needs its server dll
       - *add-msbuild
       - *register-pycomtest
 
@@ -364,24 +363,25 @@ jobs:
 
       - name: Run pytest in parallel threads
         shell: *vs-dev-shell
+        # What pytest collects by default is configured in pytest.toml and conftest.py. Only CI-specific ignores go here.
         # The ignored paths are in PowerShell arrays because those can contain comments
         run: |
           $ignores = @(
             # Same as above
             '--ignore=adodbapi/test/test_adodbapi_dbapi20.py'
-            # Not tried: they share COM registrations, files or a GUI, and the extra threads don't initialize COM
+            # TODO: Not tried with pytest-run-parallel yet
             '--ignore=com/win32com/test'
-            '--ignore=com/win32comext/bits/test'
+            '--ignore=com/win32comext/axscript/test'
             '--ignore=com/win32comext/shell/test'
-            '--ignore=com/win32comext/taskscheduler/test'
-            '--ignore=pythonwin/pywin/test'
-            # Pass the step above, but fail with pytest-run-parallel
+            # TODO: Pass the step above, but fail with pytest-run-parallel
             '--ignore=win32/test/test_clipboard.py'
             '--ignore=win32/test/test_win32api.py'
             '--ignore=win32/test/test_win32clipboard.py'
             '--ignore=win32/test/test_win32cred.py'
             '--ignore=win32/test/test_win32evtlogutil.py'
             '--ignore=win32/test/test_win32timezone.py'
+            # TODO: Also hangs: threads replace each other's self.addr, leaving test_transmit's listener without a client
+            '--ignore=win32/test/test_win32file.py'
           )
           pytest @ignores --iterations=3 --parallel-threads=auto
         # Show issues even if the previous step failed. But still fail the job

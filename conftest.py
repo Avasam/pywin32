@@ -1,62 +1,59 @@
-"""pytest configuration, to run the same tests as `pywin32_testall`"""
+"""Pytest configuration for every test folder. CI-specific ignores are in `.github/workflows/main.yml`."""
 
-from __future__ import annotations
-
-import os
+from pathlib import Path
 
 import pytest
 import win32com
 from pywin32_testutil import get_skip_reason
 
-# Test the win32com of the source tree, but with the installed compiled extensions.
-# com/win32com/test/testall.py does the same, but must itself be imported from the source tree.
-win32com.__path__[0] = os.path.join(os.path.dirname(__file__), "com", "win32com")
+# Same as com/win32com/test/testall.py: test the source tree's win32com, not the installed one.
+# It has to be imported first, for `win32com.__path__` to keep the installed win32comext and its compiled extensions.
+win32com.__path__[0] = str(Path(__file__).parent / "com" / "win32com")
 
+# Keep below win32com.__path__ mutation: importing the installed win32com.test first makes pytest reject the source tree's tests.
 from win32com.test.testall import unittest_modules
 
-# Level 3 tests need Office or other non-free software
-level_3_tests = [
-    f"com/win32com/test/{name.partition(':')[0].lstrip('.')}.py"
-    for name in unittest_modules[2]
-]
-
-# Paths are relative to this file
 collect_ignore = [
-    # COM server used by testPyComTest.py, has no tests of its own
-    "com/win32com/servers/test_pycomtest.py",
-    # Not skipped: PyCOMTest and PippoTest in testall.py run these, each in its own process
-    "com/win32com/test/testPippo.py",
-    "com/win32com/test/testPyComTest.py",
-    *level_3_tests,
-    # Scripts to run by hand, not tests
-    "com/win32com/test/testADOEvents.py",
+    # Test runners, not tests
+    "com/win32com/test/testall.py",
+    # This one also runs win32/Demos as smoke tests, which pytest purposefully doesn't: each demo is a separate process,
+    # so pytest-run-parallel would only launch copies of the script, not test threads sharing pywin32.
+    # They are still covered by running pywin32_testall.py
+    "win32/test/testall.py",
+    # Hangs on a "No such file" message box: Pythonwin opens sys.argv[0], which isn't a real file for the pytest command
+    "pythonwin/pywin/test/test_pywin.py",
+    # Level 3 tests, which need Office or other non-free software
+    *(
+        f"com/win32com/test/{name.lstrip('.').partition(':')[0]}.py"
+        for name in unittest_modules[2]
+    ),
+    # TODO: Fix these tests doing their work on import, which pytest does during collection
+    "com/win32com/test/testPyComTest.py",  # Registers a server, and raises without the PyCOMTest dll
+    "com/win32comext/bits/test/test_bits.py",  # Downloads files
+    "com/win32comext/shell/test/testSHFileOperation.py",  # Moves files, and its test functions take a parameter
+    "com/win32comext/taskscheduler/test",  # Creates real scheduled tasks
+    # TODO: Fix these test functions taking parameters, which pytest looks up as fixtures
     "com/win32com/test/testDCOM.py",
-    "com/win32com/test/testDynamic.py",
     "com/win32com/test/testGIT.py",
-    "com/win32com/test/testGatewayAddresses.py",
-    "com/win32com/test/testPersist.py",
+    # TODO: Fix these win32com tests. Until then, pywin32_testall.py covers them
+    # Can hang: testEnsureModuleFromMultipleProcesses never returned from its multiprocessing pool on CI
+    "com/win32com/test/testmakepy.py",
+    # cscript can't find the Python script engine when it's registered from a virtual environment
+    "com/win32com/test/testAXScript.py",
+    "com/win32com/test/testxslt.py",  # Also expects to run from its own folder
+    # TODO: Fix these Pythonwin tests. Until then, pywin32_testall.py covers them
+    # Times out in virtual environments: Pythonwin.exe doesn't look for the Python dll in their base installation
+    "pythonwin/pywin/test/test_exe.py",
 ]
 
 
-def pytest_configure(config: pytest.Config) -> None:
-    # A plain "test*.py" would also import scripts that do their work on import, some of them in demos.
-    for pattern in (
-        "win32com/test/test*.py",
-        "win32com/test/*Semantics.py",
-        "win32comext/shell/test/testShellItem.py",
-    ):
-        config.addinivalue_line("python_files", pattern)
-
-    # The default mode puts `com` in `sys.path`. Processes started by `multiprocessing` inherit it,
-    # and then import win32com from the source tree, which has no compiled extensions.
-    config.option.importmode = "importlib"
-
-
-def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> None:
-    """Skip the tests that pywin32_testutil's own runner skips"""
-    if call.excinfo is None:
-        return
-    reason = get_skip_reason(call.excinfo.value)
-    if reason is not None:
-        skipped = pytest.CallInfo.from_call(lambda: pytest.skip(reason), call.when)
-        call.excinfo = skipped.excinfo
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]):
+    """Skip on the same exceptions as `pywin32_testutil.TestResult`, which pytest doesn't use."""
+    report = yield
+    if report.failed and call.excinfo is not None:
+        skip_reason = get_skip_reason(call.excinfo.value)
+        if skip_reason is not None:
+            report.outcome = "skipped"
+            report.longrepr = (str(item.path), (item.location[1] or 0) + 1, skip_reason)
+    return report

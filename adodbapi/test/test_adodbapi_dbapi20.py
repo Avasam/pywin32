@@ -7,7 +7,6 @@ import os
 import platform
 import random
 import sys
-import threading
 import unittest
 
 import dbapi20
@@ -81,23 +80,6 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
 
     def __init__(self, arg):
         dbapi20.DatabaseAPI20Test.__init__(self, arg)
-        self._used_prefixes = set()
-
-    # pytest-run-parallel runs the same test in several threads at once, between a single setUp and tearDown.
-    # Each thread needs its own tables, so these can't be constants like in the base class.
-    @property
-    def table_prefix(self):
-        prefix = f"dbapi20test_{threading.get_ident()}_"
-        self._used_prefixes.add(prefix)
-        return prefix
-
-    @property
-    def ddl1(self):
-        return f"create table {self.table_prefix}booze (name varchar(20))"
-
-    @property
-    def ddl2(self):
-        return f"create table {self.table_prefix}barflys (name varchar(20), drink varchar(30))"
 
     def getTestMethodName(self):
         return self.id().split(".")[-1]
@@ -142,17 +124,14 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
             except:
                 pass
             con.commit()
-        for prefix in self._used_prefixes:
-            self.xddl1 = f"drop table {prefix}booze"
-            self.xddl2 = f"drop table {prefix}barflys"
-            dbapi20.DatabaseAPI20Test.tearDown(self)
+        dbapi20.DatabaseAPI20Test.tearDown(self)
 
     def help_nextset_setUp(self, cur):
-        """Should create a procedure called deleteme, after the table prefix,
+        """Should create a procedure called deleteme
         that returns two result sets, first the number of rows in booze then "name from booze"
         """
         sql = f"""
-            create procedure {self.table_prefix}deleteme as
+            create procedure deleteme as
             begin
                 select count(*) from {self.table_prefix}booze
                 select name from {self.table_prefix}booze
@@ -163,7 +142,7 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
     def help_nextset_tearDown(self, cur):
         """If cleaning up is needed after nextSetTest"""
         try:
-            cur.execute(f"drop procedure {self.table_prefix}deleteme")
+            cur.execute("drop procedure deleteme")
         except:
             pass
 
@@ -178,7 +157,7 @@ class test_adodbapi(dbapi20.DatabaseAPI20Test):
 
             self.help_nextset_setUp(cur)
 
-            cur.callproc(f"{self.table_prefix}deleteme")
+            cur.callproc("deleteme")
             numberofrows = cur.fetchone()
             assert isinstance(numberofrows, adodbapi.apibase.SQLrow)  # noqa: S101 # For type-checking purposes
             self.assertEqual(numberofrows[0], 6)

@@ -164,11 +164,11 @@ non_admin_error_codes = {
 # If the tests are being run from the "installed" version, then these fixtures
 # probably don't exist - the test is "skipped".
 # But it's fatal if we think we might be running from a pywin32 source tree.
-def find_test_fixture(basename, *extra_dirs):
+def find_test_fixture(basename, extra_dir="."):
     # look for the test file in various places
     candidates = [
         os.path.dirname(sys.argv[0]),
-        *extra_dirs,
+        extra_dir,
         ".",
     ]
     for candidate in candidates:
@@ -193,21 +193,15 @@ def find_test_fixture(basename, *extra_dirs):
 
 
 def get_skip_reason(exc_val: BaseException | None) -> str | None:
-    """Why an exception raised by a test means "skipped" rather than "failed", None when it is a real error.
+    """Translate a couple of 'well-known' exceptions into the reason to skip the test that raised it.
 
-    Translates a few 'well-known' exceptions: they come from the environment the tests run in.
+    Returns None for any other exception, which is a real error.
     """
     # translate ERROR_ACCESS_DENIED for non-admin users to be skipped.
     # (access denied errors for an admin user aren't expected.)
     if (
         isinstance(exc_val, pywintypes.error)
         and exc_val.winerror in non_admin_error_codes
-        and not IsUserAnAdmin()
-    ):
-        return str(exc_val)
-    if (
-        isinstance(exc_val, pywintypes.com_error)
-        and exc_val.hresult == winerror.E_ACCESSDENIED
         and not IsUserAnAdmin()
     ):
         return str(exc_val)
@@ -230,10 +224,7 @@ def get_skip_reason(exc_val: BaseException | None) -> str | None:
 # handling for the unittest.SkipTest exception.
 class TestResult(unittest.TextTestResult):
     def addError(self, test: unittest.TestCase, err: OptExcInfo) -> None:
-        """Called when an error has occurred.
-
-        Translate a couple of 'well-known' exceptions into 'skipped'
-        """
+        """Called when an error has occurred."""
         skip_reason = get_skip_reason(err[1])
         if skip_reason is not None:
             return self.addSkip(test, skip_reason)

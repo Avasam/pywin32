@@ -1,4 +1,4 @@
-# errorSemantics.py
+# testErrorSemantics.py
 
 # Test the Python error handling semantics.  Specifically:
 #
@@ -13,7 +13,6 @@
 from __future__ import annotations
 
 import logging
-from unittest import mock
 
 import pythoncom
 import win32com
@@ -202,7 +201,8 @@ def testLogger():
     handler.setFormatter(formatter)
     log = logging.getLogger("win32com_test")
     log.addHandler(handler)
-    with mock.patch.object(win32com, "logger", log, create=True):
+    win32com.logger = log
+    try:
         # Now throw some exceptions!
         # Native interfaces
         com_server = wrap(TestServer(), pythoncom.IID_IStream)
@@ -230,6 +230,9 @@ def testLogger():
             assert message.endswith("Exception: \U0001f600\n")
         assert handler.num_emits == 1, handler.num_emits
         handler.reset()
+    finally:
+        # Other tests in the same process expect no logger
+        del win32com.logger
 
 
 if __name__ == "__main__":

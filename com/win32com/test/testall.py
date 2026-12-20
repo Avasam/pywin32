@@ -28,8 +28,8 @@ from pywin32_testutil import TestLoader, TestRunner
 from win32com.test.util import (
     CapturingFunctionTestCase,
     CheckClean,
-    ExecuteShellCommand,
     RegisterPythonServer,
+    ShellTestCase,
     TestCase,
 )
 
@@ -98,29 +98,6 @@ class PyCOMTest(TestCase):
         data = ExecuteSilentlyIfOK(cmd, self)
 
 
-class VBScriptTest(TestCase):
-    """Use our Python COM servers from VBScript"""
-
-    def _runScript(self, name: str, expected_output: str) -> None:
-        script = os.path.join(this_folder, name)
-        cmd = f'cscript.exe /nologo //E:vbscript "{script}"'
-        ExecuteShellCommand(cmd, self, expected_output)
-
-    def testInterp(self) -> None:
-        from win32com.servers import interp
-
-        RegisterPythonServer(interp.__file__, "Python.Interpreter")
-        self._runScript("testInterp.vbs", "VBScript test worked OK")
-
-    def testDictionary(self) -> None:
-        from win32com.servers import dictionary
-
-        RegisterPythonServer(dictionary.__file__, "Python.Dictionary")
-        self._runScript(
-            "testDictionary.vbs", "VBScript has successfully tested Python.Dictionary"
-        )
-
-
 @skip_without_universal
 class PippoTest(TestCase):
     def runTest(self) -> None:
@@ -145,12 +122,12 @@ unittest_modules = [
         ".testStorage",
         ".testStreams",
         ".testWMI",
-        ".policySemantics",
+        ".testPolicySemantics",
         ".testShell",
         ".testROT",
         ".testxslt",
         ".testCollections",
-        ".errorSemantics:test",
+        ".testErrorSemantics:test",
         ".testClipboard",
         ".testConversionErrors",
         ".testGencache",
@@ -177,6 +154,7 @@ unittest_modules = [
         ".testAccess:test",
         ".testExplorer:TestAll",
         ".testExchange:test",
+        ".testPersist:test",
     ],
 ]
 
@@ -186,8 +164,14 @@ custom_test_cases = [
     [],
     # Level 2 tests.
     [
-        VBScriptTest("testInterp"),
-        VBScriptTest("testDictionary"),
+        ShellTestCase(
+            "cscript.exe /nologo //E:vbscript testInterp.vbs",
+            "VBScript test worked OK",
+        ),
+        ShellTestCase(
+            "cscript.exe /nologo //E:vbscript testDictionary.vbs",
+            "VBScript has successfully tested Python.Dictionary",
+        ),
         PyCOMTest(),
         PippoTest(),
     ],

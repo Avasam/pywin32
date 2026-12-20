@@ -565,9 +565,13 @@ def TestAll():
 
 
 # Make this test run under our test suite to leak tests etc work
-class VBTest(util.TestCase):
-    def testAll(self):
-        TestAll()
+def suite():
+    import unittest
+
+    test = util.CapturingFunctionTestCase(TestAll, description="VB tests")
+    suite = unittest.TestSuite()
+    suite.addTest(test)
+    return suite
 
 
 if __name__ == "__main__":
