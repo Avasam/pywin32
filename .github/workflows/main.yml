@@ -330,7 +330,7 @@ jobs:
   pytest:
     needs: build_and_test
     runs-on: windows-2022
-    timeout-minutes: *timeout-minutes
+    timeout-minutes: 10 # Much shorter: Likely to get stuck and doesn't build
     strategy:
       fail-fast: false
       matrix:

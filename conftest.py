@@ -35,6 +35,12 @@ collect_ignore = [
     # TODO: Fix these test functions taking parameters, which pytest looks up as fixtures
     "com/win32com/test/testDCOM.py",
     "com/win32com/test/testGIT.py",
+    # TODO: Fix these win32com tests. Until then, pywin32_testall.py covers them
+    # Can hang: testEnsureModuleFromMultipleProcesses never returned from its multiprocessing pool on CI
+    "com/win32com/test/testmakepy.py",
+    # cscript can't find the Python script engine when it's registered from a virtual environment
+    "com/win32com/test/testAXScript.py",
+    "com/win32com/test/testxslt.py",  # Also expects to run from its own folder
     # TODO: Fix these Pythonwin tests. Until then, pywin32_testall.py covers them
     # Times out in virtual environments: Pythonwin.exe doesn't look for the Python dll in their base installation
     "pythonwin/pywin/test/test_exe.py",
