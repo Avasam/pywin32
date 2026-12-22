@@ -1,10 +1,14 @@
 """The glue between the Python debugger interface and the Active Debugger interface"""
 
+from __future__ import annotations
+
 import _thread
 import bdb
 import os
 import sys
 import traceback
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, TextIO
 
 import pythoncom
 import win32api
@@ -13,8 +17,13 @@ from win32com.axdebug.util import _wrap, trace
 
 from . import axdebug, gateways, stackframe
 
+if TYPE_CHECKING:
+    from types import FrameType
 
-def fnull(*args):
+    from _typeshed import Incomplete, TraceFunction
+
+
+def fnull(*args) -> None:
     pass
 
 
@@ -28,16 +37,16 @@ if debugging:
 
 
 class OutputReflector:
-    def __init__(self, file, writefunc):
+    def __init__(self, file: TextIO, writefunc: Callable[[str], object]) -> None:
         self.writefunc = writefunc
         self.file = file
 
-    def __getattr__(self, name):
+    def __getattr__(self, name: str) -> Any:
         return getattr(self.file, name)
 
-    def write(self, message):
+    def write(self, message: str) -> int:
         self.writefunc(message)
-        self.file.write(message)
+        return self.file.write(message)
 
 
 def _dumpf(frame):
@@ -50,11 +59,16 @@ def _dumpf(frame):
         return f"Frame at {id(frame)}, file {frame.f_code.co_filename}, line: {frame.f_lineno}{addn}"
 
 
-g_adb = None
+g_adb: Adb | None = None
 
 
-def OnSetBreakPoint(codeContext, breakPointState, lineNo):
+def OnSetBreakPoint(codeContext, breakPointState, lineNo) -> None:
     try:
+        if g_adb is None:
+            raise RuntimeError(
+                "Cannot set a breakpoint before the debugger is created. "
+                "Call adb.Debugger() first."
+            )
         fileName = codeContext.codeContainer.GetFileName()
         # inject the code into linecache.
         import linecache
@@ -66,30 +80,33 @@ def OnSetBreakPoint(codeContext, breakPointState, lineNo):
 
 
 class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
-    def __init__(self):
-        self.debugApplication = None
-        self.debuggingThread = None
-        self.debuggingThreadStateHandle = None
+    def __init__(self) -> None:
+        self.debugApplication: Incomplete = None
+        self.debuggingThread: Incomplete = None
+        self.debuggingThreadStateHandle: Incomplete = None
         self.stackSnifferCookie = self.stackSniffer = None
-        self.codeContainerProvider = None
+        self.codeContainerProvider: Incomplete = None
         self.debuggingThread = None
-        self.breakFlags = None
-        self.breakReason = None
-        self.appDebugger = None
-        self.appEventConnection = None
-        self.logicalbotframe = None  # Anything at this level or below does not exist!
-        self.currentframe = None  # The frame we are currently in.
-        self.recursiveData = []  # Data saved for each reentery on this thread.
+        self.breakFlags: Incomplete = None
+        self.breakReason: Incomplete = None
+        self.appDebugger: Incomplete = None
+        self.appEventConnection: Incomplete = None
+        self.logicalbotframe: Incomplete = None
+        """Anything at this level or below does not exist!"""
+        self.currentframe: Incomplete = None
+        """The frame we are currently in."""
+        self.recursiveData: list[tuple[Incomplete, ...]] = []
+        """Data saved for each reentery on this thread."""
         bdb.Bdb.__init__(self)
         self._threadprotectlock = _thread.allocate_lock()
         self.reset()
 
-    def canonic(self, fname):
+    def canonic(self, fname: str) -> str:
         if fname[0] == "<":
             return fname
         return bdb.Bdb.canonic(self, fname)
 
-    def reset(self):
+    def reset(self) -> None:
         traceenter("adb.reset")
         bdb.Bdb.reset(self)
 
@@ -104,14 +121,14 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
         if cond is not None:
             self.cbreaks[filename, lineno] = cond
 
-    def stop_here(self, frame):
+    def stop_here(self, frame) -> bool:
         traceenter("stop_here", _dumpf(frame), _dumpf(self.stopframe))
         if frame is self.stopframe:
-            return 1
+            return True
         tracev("stop_here said 'No'!")
-        return 0
+        return False
 
-    def break_here(self, frame):
+    def break_here(self, frame) -> bool:
         traceenter("break_here", self.breakFlags, _dumpf(frame))
         self.breakReason = None
         # During step-out, bdb's set_return() controls stopping via
@@ -133,22 +150,23 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
                 self.breakReason = axdebug.BREAKREASON_BREAKPOINT
         return self.breakReason is not None
 
-    def break_anywhere(self, frame):
+    def break_anywhere(self, frame) -> bool:
         traceenter("break_anywhere", _dumpf(frame))
         if self.breakFlags == axdebug.APPBREAKFLAG_DEBUGGER_HALT:
             self.breakReason = axdebug.BREAKREASON_DEBUGGER_HALT
-            return 1
+            return True
         rc = bdb.Bdb.break_anywhere(self, frame)
         tracev("break_anywhere", _dumpf(frame), "returning", rc)
         return rc
 
-    def dispatch_return(self, frame, arg):
+    # Unlike Bdb, can return None to stop tracing the frame (see sys.settrace)
+    def dispatch_return(self, frame, arg) -> TraceFunction | None:  # type: ignore[override]
         traceenter("dispatch_return", _dumpf(frame), arg)
         if self.logicalbotframe is frame:
             # We don't want to debug parent frames.
             tracev("dispatch_return resetting sys.trace")
             sys.settrace(None)
-            return
+            return None
         # When stepping over (set_next), stopframe is the current function's
         # frame. When that function returns, promote stopframe to the caller
         # so dispatch_line stops at the next line in the caller.
@@ -157,7 +175,8 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
         self.currentframe = frame.f_back
         return bdb.Bdb.dispatch_return(self, frame, arg)
 
-    def dispatch_line(self, frame):
+    # Unlike Bdb, can return None to stop tracing the frame (see sys.settrace)
+    def dispatch_line(self, frame) -> TraceFunction | None:  # type: ignore[override]
         traceenter("dispatch_line", _dumpf(frame), _dumpf(self.botframe))
         # trace("logbotframe is", _dumpf(self.logicalbotframe), "botframe is", self.botframe)
         if frame is self.logicalbotframe:
@@ -179,7 +198,8 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
         )
         return bdb.Bdb.dispatch_line(self, frame)
 
-    def dispatch_call(self, frame, arg):
+    # TODO: Fix in typeshed's stdlib/bdb.pyi, Bdb.dispatch_call can also return None
+    def dispatch_call(self, frame, arg) -> TraceFunction | None:  # type: ignore[override]
         traceenter("dispatch_call", _dumpf(frame))
         frame.f_locals["__axstack_address__"] = axdebug.GetStackAddress()
         if frame is self.botframe:
@@ -195,24 +215,25 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
             return None
         return self.trace_dispatch
 
-        # rc =  bdb.Bdb.dispatch_call(self, frame, arg)
-        # trace("dispatch_call", _dumpf(frame),"returned",rc)
+        # rc = bdb.Bdb.dispatch_call(self, frame, arg)
+        # trace("dispatch_call", _dumpf(frame), "returned", rc)
         # return rc
 
-    def trace_dispatch(self, frame, event, arg):
+    # TODO: Fix in typeshed's stdlib/bdb.pyi, Bdb.trace_dispatch can also return None
+    def trace_dispatch(self, frame, event, arg) -> TraceFunction | None:  # type: ignore[override]
         traceenter("trace_dispatch", _dumpf(frame), event, arg)
         if self.debugApplication is None:
             trace("trace_dispatch has no application!")
-            return  # None
+            return None
         return bdb.Bdb.trace_dispatch(self, frame, event, arg)
 
     #
     # The user functions do bugger all!
     #
     # def user_call(self, frame, argument_list):
-    #     traceenter("user_call",_dumpf(frame))
+    #     traceenter("user_call", _dumpf(frame))
 
-    def user_line(self, frame):
+    def user_line(self, frame) -> None:
         traceenter("user_line", _dumpf(frame))
         # Traces at line zero
         if frame.f_lineno != 0:
@@ -227,11 +248,11 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
                     breakReason = axdebug.BREAKREASON_STEP
             self._HandleBreakPoint(frame, None, breakReason)
 
-    def user_return(self, frame, return_value):
-        # traceenter("user_return",_dumpf(frame),return_value)
+    def user_return(self, frame, return_value) -> None:
+        # traceenter("user_return", _dumpf(frame), return_value)
         bdb.Bdb.user_return(self, frame, return_value)
 
-    def user_exception(self, frame, exc_info):
+    def user_exception(self, frame, exc_info) -> None:
         # traceenter("user_exception")
         bdb.Bdb.user_exception(self, frame, exc_info)
 
@@ -269,11 +290,11 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
             raise ValueError("unknown resume action flags")
         self.breakReason = None
 
-    def set_trace(self):
+    def set_trace(self, frame: FrameType | None = None) -> None:
         self.breakReason = axdebug.BREAKREASON_LANGUAGE_INITIATED
-        bdb.Bdb.set_trace(self)
+        bdb.Bdb.set_trace(self, frame)
 
-    def CloseApp(self):
+    def CloseApp(self) -> None:
         traceenter("ClosingApp")
         self.reset()
         self.logicalbotframe = None
@@ -296,7 +317,7 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
             self.codeContainerProvider.Close()
             self.codeContainerProvider = None
 
-    def AttachApp(self, debugApplication, codeContainerProvider):
+    def AttachApp(self, debugApplication, codeContainerProvider) -> None:
         # traceenter("AttachApp", debugApplication, codeContainerProvider)
         self.codeContainerProvider = codeContainerProvider
         self.debugApplication = debugApplication
@@ -313,7 +334,7 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
             self.debugApplication, self, axdebug.IID_IRemoteDebugApplicationEvents
         )
 
-    def ResetAXDebugging(self):
+    def ResetAXDebugging(self) -> None:
         traceenter("ResetAXDebugging", self, "with refcount", len(self.recursiveData))
         if win32api.GetCurrentThreadId() != self.debuggingThread:
             trace("ResetAXDebugging called on other thread")
@@ -335,12 +356,12 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
         ) = self.recursiveData[0]
         self.recursiveData = self.recursiveData[1:]
 
-    def SetupAXDebugging(self, baseFrame=None, userFrame=None):
+    def SetupAXDebugging(self, baseFrame=None, userFrame=None) -> None:
         """Get ready for potential debugging.  Must be called on the thread
         that is being debugged.
         """
-        # userFrame is for non AXScript debugging.  This is the first frame of the
-        # users code.
+        # userFrame is for non AXScript debugging.
+        # This is the first frame of the users code.
         if userFrame is None:
             userFrame = baseFrame
         else:
@@ -380,7 +401,7 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
         self._BreakFlagsChanged()
 
     # RemoteDebugApplicationEvents
-    def OnConnectDebugger(self, appDebugger):
+    def OnConnectDebugger(self, appDebugger) -> None:
         traceenter("OnConnectDebugger", appDebugger)
         self.appDebugger = appDebugger
         # Reflect output to appDebugger
@@ -388,7 +409,7 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
         sys.stdout = OutputReflector(sys.stdout, writefunc)
         sys.stderr = OutputReflector(sys.stderr, writefunc)
 
-    def OnDisconnectDebugger(self):
+    def OnDisconnectDebugger(self) -> None:
         traceenter("OnDisconnectDebugger")
         # Stop reflecting output
         if isinstance(sys.stdout, OutputReflector):
@@ -398,28 +419,28 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
         self.appDebugger = None
         self.set_quit()
 
-    def OnSetName(self, name):
+    def OnSetName(self, name) -> None:
         traceenter("OnSetName", name)
 
-    def OnDebugOutput(self, string):
+    def OnDebugOutput(self, string) -> None:
         traceenter("OnDebugOutput", string)
 
-    def OnClose(self):
+    def OnClose(self) -> None:
         traceenter("OnClose")
 
-    def OnEnterBreakPoint(self, rdat):
+    def OnEnterBreakPoint(self, rdat) -> None:
         traceenter("OnEnterBreakPoint", rdat)
 
-    def OnLeaveBreakPoint(self, rdat):
+    def OnLeaveBreakPoint(self, rdat) -> None:
         traceenter("OnLeaveBreakPoint", rdat)
 
-    def OnCreateThread(self, rdat):
+    def OnCreateThread(self, rdat) -> None:
         traceenter("OnCreateThread", rdat)
 
-    def OnDestroyThread(self, rdat):
+    def OnDestroyThread(self, rdat) -> None:
         traceenter("OnDestroyThread", rdat)
 
-    def OnBreakFlagChange(self, abf, rdat):
+    def OnBreakFlagChange(self, abf, rdat) -> None:
         traceenter("Debugger OnBreakFlagChange", abf, rdat)
         self.breakFlags = abf
         self._BreakFlagsChanged()
@@ -432,7 +453,7 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
         )
         trace("_BreakFlagsChanged has breaks", self.breaks)
         # If a request comes on our debugging thread, then do it now!
-        # if self.debuggingThread!=win32api.GetCurrentThreadId():
+        # if self.debuggingThread != win32api.GetCurrentThreadId():
         #     return
 
         if len(self.breaks) or self.breakFlags:
@@ -473,7 +494,7 @@ class Adb(bdb.Bdb, gateways.RemoteDebugApplicationEvents):
         trace("_OnSetBreakPoint leaving with breaks", self.breaks)
 
 
-def Debugger():
+def Debugger() -> Adb:
     global g_adb
     if g_adb is None:
         g_adb = Adb()

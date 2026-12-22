@@ -1,12 +1,42 @@
-# Classes which describe interfaces.
+"""Classes which describe interfaces."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 import pythoncom
 import win32com.server.connect
 import winerror
 from win32com.axdebug import axdebug
-from win32com.axdebug.util import RaiseNotImpl, _wrap
 from win32com.server.exception import COMException
 from win32com.server.util import ListEnumeratorGateway
+
+from .util import RaiseNotImpl, _wrap
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from _typeshed import Incomplete
+    from _win32typing import (
+        PyIApplicationDebugger,
+        PyIConnectionPoint,
+        PyIConnectionPointContainer,
+        PyIDebugApplicationNode,
+        PyIDebugApplicationThread,
+        PyIDebugCodeContext,
+        PyIDebugDocument,
+        PyIDebugDocumentContext,
+        PyIDebugDocumentProvider,
+        PyIDebugExpression,
+        PyIDebugExpressionCallBack,
+        PyIDebugProperty,
+        PyIEnumDebugApplicationNodes,
+        PyIEnumDebugCodeContexts,
+        PyIEnumDebugExpressionContexts,
+        PyIID,
+        PyIRemoteDebugApplicationThread,
+        PyIUnknown,
+    )
 
 
 class EnumDebugCodeContexts(ListEnumeratorGateway):
@@ -57,16 +87,16 @@ class DebugDocumentInfo:
     _public_methods_ = ["GetName", "GetDocumentClassId"]
     _com_interfaces_ = [axdebug.IID_IDebugDocumentInfo]
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def GetName(self, dnt):
+    def GetName(self, dnt: int) -> str:
         """Get the one of the name of the document
-        dnt -- int DOCUMENTNAMETYPE
+        dnt -- DOCUMENTNAMETYPE
         """
         RaiseNotImpl("GetName")
 
-    def GetDocumentClassId(self):
+    def GetDocumentClassId(self) -> PyIID | str:
         """
         Result must be an IID object (or string representing one).
         """
@@ -79,7 +109,7 @@ class DebugDocumentProvider(DebugDocumentInfo):
         axdebug.IID_IDebugDocumentProvider
     ]
 
-    def GetDocument(self):
+    def GetDocument(self) -> PyIDebugDocument:
         RaiseNotImpl("GetDocument")
 
 
@@ -95,31 +125,25 @@ class DebugApplicationNode(DebugDocumentProvider):
         axdebug.IID_IDebugDocumentProvider
     ] + DebugDocumentProvider._com_interfaces_
 
-    def __init__(self):
+    def __init__(self) -> None:
         DebugDocumentProvider.__init__(self)
 
-    def EnumChildren(self):
-        # Result is type PyIEnumDebugApplicationNodes
+    def EnumChildren(self) -> PyIEnumDebugApplicationNodes:
         RaiseNotImpl("EnumChildren")
 
-    def GetParent(self):
-        # result is type PyIDebugApplicationNode
+    def GetParent(self) -> PyIDebugApplicationNode:
         RaiseNotImpl("GetParent")
 
-    def SetDocumentProvider(self, pddp):  # PyIDebugDocumentProvider pddp
-        # void result.
+    def SetDocumentProvider(self, pddp: PyIDebugDocumentProvider) -> None:
         RaiseNotImpl("SetDocumentProvider")
 
-    def Close(self):
-        # void result.
+    def Close(self) -> None:
         RaiseNotImpl("Close")
 
-    def Attach(self, parent):  # PyIDebugApplicationNode
-        # void result.
+    def Attach(self, parent: PyIDebugApplicationNode) -> None:
         RaiseNotImpl("Attach")
 
-    def Detach(self):
-        # void result.
+    def Detach(self) -> None:
         RaiseNotImpl("Detach")
 
 
@@ -129,23 +153,19 @@ class DebugApplicationNodeEvents:
     _public_methods_ = "onAddChild onRemoveChild onDetach".split()
     _com_interfaces_ = [axdebug.IID_IDebugApplicationNodeEvents]
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def onAddChild(self, child):  # PyIDebugApplicationNode
-        # void result.
+    def onAddChild(self, child: PyIDebugApplicationNode) -> None:
         RaiseNotImpl("onAddChild")
 
-    def onRemoveChild(self, child):  # PyIDebugApplicationNode
-        # void result.
+    def onRemoveChild(self, child: PyIDebugApplicationNode) -> None:
         RaiseNotImpl("onRemoveChild")
 
-    def onDetach(self):
-        # void result.
+    def onDetach(self) -> None:
         RaiseNotImpl("onDetach")
 
-    def onAttach(self, parent):  # PyIDebugApplicationNode
-        # void result.
+    def onAttach(self, parent: PyIDebugApplicationNode) -> None:
         RaiseNotImpl("onAttach")
 
 
@@ -170,49 +190,45 @@ class DebugDocumentText(DebugDocument):
         "GetContextOfPosition",
     ] + DebugDocument._public_methods_
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
     # IDebugDocumentText
-    def GetDocumentAttributes(self):
-        # Result is int (TEXT_DOC_ATTR)
+    def GetDocumentAttributes(self) -> int:
+        """Return value must be a TEXT_DOC_ATTR"""
         RaiseNotImpl("GetDocumentAttributes")
 
-    def GetSize(self):
-        # Result is (numLines, numChars)
+    def GetSize(self) -> tuple[int, int]:
+        """Return value must be (numLines, numChars)"""
         RaiseNotImpl("GetSize")
 
-    def GetPositionOfLine(self, cLineNumber):
-        # Result is int char position
+    def GetPositionOfLine(self, cLineNumber) -> int:
+        """Return value must be the character position of the start of the line"""
         RaiseNotImpl("GetPositionOfLine")
 
-    def GetLineOfPosition(self, charPos):
-        # Result is int, int (lineNo, offset)
+    def GetLineOfPosition(self, charPos) -> tuple[int, int]:
+        """Return value must be (lineNo, offset), where offset is relative to the start of the line"""
         RaiseNotImpl("GetLineOfPosition")
 
-    def GetText(self, charPos, maxChars, wantAttr):
-        """Params
-        charPos -- integer
-        maxChars -- integer
-        wantAttr -- Should the function compute attributes.
+    def GetText(
+        self, charPos: int, maxChars: int, wantAttr: int
+    ) -> tuple[str, Sequence[int | tuple[int, int]] | None]:
+        """wantAttr -- Should the function compute attributes.
 
         Return value must be (string, attribtues).  attributes may be
         None if(not wantAttr)
         """
         RaiseNotImpl("GetText")
 
-    def GetPositionOfContext(self, debugDocumentContext):
-        """Params
-        debugDocumentContext -- a PyIDebugDocumentContext object.
-
-        Return value must be (charPos, numChars)
-        """
+    def GetPositionOfContext(
+        self, debugDocumentContext: PyIDebugDocumentContext
+    ) -> tuple[int, int]:
+        """Return value must be (charPos, numChars)"""
         RaiseNotImpl("GetPositionOfContext")
 
-    def GetContextOfPosition(self, charPos, maxChars):
-        """Params are integers.
-        Return value must be PyIDebugDocumentContext object
-        """
+    def GetContextOfPosition(
+        self, charPos: int, maxChars: int
+    ) -> PyIDebugDocumentContext:
         print(self)
         RaiseNotImpl("GetContextOfPosition")
 
@@ -223,10 +239,10 @@ class DebugDocumentTextExternalAuthor:
     _public_methods_ = ["GetPathName", "GetFileName", "NotifyChanged"]
     _com_interfaces_ = [axdebug.IID_IDebugDocumentTextExternalAuthor]
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def GetPathName(self):
+    def GetPathName(self) -> tuple[str, int]:
         """Return the full path (including file name) to the document's source file.
 
         Result must be (filename, fIsOriginal), where
@@ -237,14 +253,11 @@ class DebugDocumentTextExternalAuthor:
         """
         RaiseNotImpl("GetPathName")
 
-    def GetFileName(self):
-        """Return just the name of the document, with no path information.  (Used for "Save As...")
-
-        Result is a string
-        """
+    def GetFileName(self) -> str:
+        """Return just the name of the document, with no path information.  (Used for "Save As...")"""
         RaiseNotImpl("GetFileName")
 
-    def NotifyChanged(self):
+    def NotifyChanged(self) -> None:
         """Notify the host that the document's source file has been saved and
         that its contents should be refreshed.
         """
@@ -257,31 +270,26 @@ class DebugDocumentTextEvents:
               onUpdateDocumentAttributes""".split()
     _com_interfaces_ = [axdebug.IID_IDebugDocumentTextEvents]
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def onDestroy(self):
-        # Result is void.
+    def onDestroy(self) -> None:
         RaiseNotImpl("onDestroy")
 
-    def onInsertText(self, cCharacterPosition, cNumToInsert):
-        # Result is void.
+    def onInsertText(self, cCharacterPosition, cNumToInsert) -> None:
         RaiseNotImpl("onInsertText")
 
-    def onRemoveText(self, cCharacterPosition, cNumToRemove):
-        # Result is void.
+    def onRemoveText(self, cCharacterPosition, cNumToRemove) -> None:
         RaiseNotImpl("onRemoveText")
 
-    def onReplaceText(self, cCharacterPosition, cNumToReplace):
-        # Result is void.
+    def onReplaceText(self, cCharacterPosition, cNumToReplace) -> None:
         RaiseNotImpl("onReplaceText")
 
-    def onUpdateTextAttributes(self, cCharacterPosition, cNumToUpdate):
-        # Result is void.
+    def onUpdateTextAttributes(self, cCharacterPosition, cNumToUpdate) -> None:
         RaiseNotImpl("onUpdateTextAttributes")
 
-    def onUpdateDocumentAttributes(self, textdocattr):  # TEXT_DOC_ATTR
-        # Result is void.
+    def onUpdateDocumentAttributes(self, textdocattr: int) -> None:
+        """textdocattr -- TEXT_DOC_ATTR"""
         RaiseNotImpl("onUpdateDocumentAttributes")
 
 
@@ -289,15 +297,13 @@ class DebugDocumentContext:
     _public_methods_ = ["GetDocument", "EnumCodeContexts"]
     _com_interfaces_ = [axdebug.IID_IDebugDocumentContext]
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def GetDocument(self):
-        """Return value must be a PyIDebugDocument object"""
+    def GetDocument(self) -> PyIDebugDocument:
         RaiseNotImpl("GetDocument")
 
-    def EnumCodeContexts(self):
-        """Return value must be a PyIEnumDebugCodeContexts object"""
+    def EnumCodeContexts(self) -> PyIEnumDebugCodeContexts:
         RaiseNotImpl("EnumCodeContexts")
 
 
@@ -305,15 +311,14 @@ class DebugCodeContext:
     _public_methods_ = ["GetDocumentContext", "SetBreakPoint"]
     _com_interfaces_ = [axdebug.IID_IDebugCodeContext]
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def GetDocumentContext(self):
-        """Return value must be a PyIDebugDocumentContext object"""
+    def GetDocumentContext(self) -> PyIDebugDocumentContext:
         RaiseNotImpl("GetDocumentContext")
 
-    def SetBreakPoint(self, bps):
-        """bps -- an integer with flags."""
+    def SetBreakPoint(self, bps: int) -> None:
+        """bps -- one of the axdebug.BREAKPOINT_* constants"""
         RaiseNotImpl("SetBreakPoint")
 
 
@@ -329,38 +334,32 @@ class DebugStackFrame:
     ]
     _com_interfaces_ = [axdebug.IID_IDebugStackFrame]
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def GetCodeContext(self):
-        """Returns the current code context associated with the stack frame.
-
-        Return value must be a IDebugCodeContext object
-        """
+    def GetCodeContext(self) -> PyIDebugCodeContext:
+        """Returns the current code context associated with the stack frame."""
         RaiseNotImpl("GetCodeContext")
 
-    def GetDescriptionString(self, fLong):
+    def GetDescriptionString(self, fLong) -> str:
         """Returns a textual description of the stack frame.
 
         fLong -- A flag indicating if the long name is requested.
         """
         RaiseNotImpl("GetDescriptionString")
 
-    def GetLanguageString(self):
+    def GetLanguageString(self, fLong) -> str:
         """Returns a short or long textual description of the language.
 
         fLong -- A flag indicating if the long name is requested.
         """
         RaiseNotImpl("GetLanguageString")
 
-    def GetThread(self):
-        """Returns the thread associated with this stack frame.
-
-        Result must be a IDebugApplicationThread
-        """
+    def GetThread(self) -> PyIDebugApplicationThread:
+        """Returns the thread associated with this stack frame."""
         RaiseNotImpl("GetThread")
 
-    def GetDebugProperty(self):
+    def GetDebugProperty(self) -> PyIDebugProperty:
         RaiseNotImpl("GetDebugProperty")
 
 
@@ -380,32 +379,40 @@ class DebugDocumentHost:
     ]
     _com_interfaces_ = [axdebug.IID_IDebugDocumentHost]
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def GetDeferredText(self, dwTextStartCookie, maxChars, bWantAttr):
+    def GetDeferredText(
+        self, dwTextStartCookie, maxChars, bWantAttr
+    ) -> tuple[str, Sequence[int | tuple[int, int]] | None]:
         RaiseNotImpl("GetDeferredText")
 
-    def GetScriptTextAttributes(self, codeText, delimterText, flags):
-        # Result must be an attribute sequence of same "length" as the code.
+    def GetScriptTextAttributes(
+        self, codeText, delimterText, flags
+    ) -> Sequence[int | tuple[int, int]]:
+        """Return value must be an attribute sequence of same "length" as the code."""
         RaiseNotImpl("GetScriptTextAttributes")
 
-    def OnCreateDocumentContext(self):
-        # Result must be a PyIUnknown
+    def OnCreateDocumentContext(self) -> PyIUnknown:
+        """Return value must be the outer (controlling) unknown for the new document context"""
         RaiseNotImpl("OnCreateDocumentContext")
 
-    def GetPathName(self):
-        # Result must be (string, int) where the int is a BOOL
-        # - TRUE if the path refers to the original file for the document.
-        # - FALSE if the path refers to a newly created temporary file.
-        # - raise COMException(scode=E_FAIL) if no source file can be created/determined.
+    def GetPathName(self) -> tuple[str, int]:
+        """Return the full path (including file name) to the document's source file.
+
+        Return value must be (filename, fIsOriginal), where fIsOriginal is
+        - TRUE if the path refers to the original file for the document.
+        - FALSE if the path refers to a newly created temporary file.
+
+        raise COMException(scode=E_FAIL) if no source file can be created/determined.
+        """
         RaiseNotImpl("GetPathName")
 
-    def GetFileName(self):
-        # Result is a string with just the name of the document, no path information.
+    def GetFileName(self) -> str:
+        """Return just the name of the document, with no path information."""
         RaiseNotImpl("GetFileName")
 
-    def NotifyChanged(self):
+    def NotifyChanged(self) -> None:
         RaiseNotImpl("NotifyChanged")
 
 
@@ -423,42 +430,47 @@ class DebugDocumentTextConnectServer:
     ]
 
     # IConnectionPoint interfaces
-    def __init__(self):
+    def __init__(self) -> None:
         self.cookieNo = -1
-        self.connections = {}
+        self.connections: dict[int, Incomplete] = {}
 
-    def EnumConnections(self):
+    def EnumConnections(self) -> None:
         RaiseNotImpl("EnumConnections")
 
-    def GetConnectionInterface(self):
+    def GetConnectionInterface(self) -> PyIID:
         RaiseNotImpl("GetConnectionInterface")
 
-    def GetConnectionPointContainer(self):
-        return _wrap(self)
+    def GetConnectionPointContainer(self) -> PyIConnectionPointContainer:
+        return _wrap(self, pythoncom.IID_IConnectionPointContainer)
 
-    def Advise(self, pUnk):
-        # Creates a connection to the client.  Simply allocate a new cookie,
-        # find the clients interface, and store it in a dictionary.
+    def Advise(self, pUnk) -> int:
+        """Creates a connection to the client.
+
+        Return value is the cookie to pass to Unadvise
+        """
+        # Simply allocate a new cookie, find the clients interface, and store it in a dictionary.
         interface = pUnk.QueryInterface(axdebug.IID_IDebugDocumentTextEvents, 1)
         self.cookieNo += 1
         self.connections[self.cookieNo] = interface
         return self.cookieNo
 
-    def Unadvise(self, cookie):
-        # Destroy a connection - simply delete interface from the map.
+    def Unadvise(self, cookie) -> COMException | None:
+        """Destroy the connection identified by a cookie returned from Advise"""
+        # Simply delete interface from the map.
         try:
             del self.connections[cookie]
         except KeyError:
             return COMException(scode=winerror.E_UNEXPECTED)
+        return None
 
     # IConnectionPointContainer interfaces
-    def EnumConnectionPoints(self):
+    def EnumConnectionPoints(self) -> None:
         RaiseNotImpl("EnumConnectionPoints")
 
-    def FindConnectionPoint(self, iid):
-        # Find a connection we support.  Only support the single event interface.
+    def FindConnectionPoint(self, iid) -> PyIConnectionPoint:
+        """Find a connection we support.  Only support the single event interface (IDebugDocumentTextEvents)."""
         if iid == axdebug.IID_IDebugDocumentTextEvents:
-            return _wrap(self)
+            return _wrap(self, pythoncom.IID_IConnectionPoint)
         raise COMException(scode=winerror.E_NOINTERFACE)  # ??
 
 
@@ -477,59 +489,51 @@ class RemoteDebugApplicationEvents:
     ]
     _com_interfaces_ = [axdebug.IID_IRemoteDebugApplicationEvents]
 
-    def OnConnectDebugger(self, appDebugger):
-        """appDebugger -- a PyIApplicationDebugger"""
+    def OnConnectDebugger(self, appDebugger: PyIApplicationDebugger) -> None:
         RaiseNotImpl("OnConnectDebugger")
 
-    def OnDisconnectDebugger(self):
+    def OnDisconnectDebugger(self) -> None:
         RaiseNotImpl("OnDisconnectDebugger")
 
-    def OnSetName(self, name):
+    def OnSetName(self, name) -> None:
         RaiseNotImpl("OnSetName")
 
-    def OnDebugOutput(self, string):
+    def OnDebugOutput(self, string) -> None:
         RaiseNotImpl("OnDebugOutput")
 
-    def OnClose(self):
+    def OnClose(self) -> None:
         RaiseNotImpl("OnClose")
 
-    def OnEnterBreakPoint(self, rdat):
-        """rdat -- PyIRemoteDebugApplicationThread"""
+    def OnEnterBreakPoint(self, rdat: PyIRemoteDebugApplicationThread) -> None:
         RaiseNotImpl("OnEnterBreakPoint")
 
-    def OnLeaveBreakPoint(self, rdat):
-        """rdat -- PyIRemoteDebugApplicationThread"""
+    def OnLeaveBreakPoint(self, rdat: PyIRemoteDebugApplicationThread) -> None:
         RaiseNotImpl("OnLeaveBreakPoint")
 
-    def OnCreateThread(self, rdat):
-        """rdat -- PyIRemoteDebugApplicationThread"""
+    def OnCreateThread(self, rdat: PyIRemoteDebugApplicationThread) -> None:
         RaiseNotImpl("OnCreateThread")
 
-    def OnDestroyThread(self, rdat):
-        """rdat -- PyIRemoteDebugApplicationThread"""
+    def OnDestroyThread(self, rdat: PyIRemoteDebugApplicationThread) -> None:
         RaiseNotImpl("OnDestroyThread")
 
-    def OnBreakFlagChange(self, abf, rdat):
-        """abf -- int - one of the axdebug.APPBREAKFLAGS constants
-        rdat -- PyIRemoteDebugApplicationThread
+    def OnBreakFlagChange(
+        self, abf: int, rdat: PyIRemoteDebugApplicationThread
+    ) -> None:
+        """abf -- one of the axdebug.APPBREAKFLAGS constants"""
         RaiseNotImpl("OnBreakFlagChange")
-        """
 
 
 class DebugExpressionContext:
     _public_methods_ = ["ParseLanguageText", "GetLanguageInfo"]
     _com_interfaces_ = [axdebug.IID_IDebugExpressionContext]
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
-    def ParseLanguageText(self, code, radix, delim, flags):
-        """
-        result is IDebugExpression
-        """
+    def ParseLanguageText(self, code, radix, delim, flags) -> PyIDebugExpression | None:
         RaiseNotImpl("ParseLanguageText")
 
-    def GetLanguageInfo(self):
+    def GetLanguageInfo(self) -> tuple[str, PyIID | str]:
         """
         result is (string langName, iid langId)
         """
@@ -546,32 +550,19 @@ class DebugExpression:
     ]
     _com_interfaces_ = [axdebug.IID_IDebugExpression]
 
-    def Start(self, callback):
-        """
-        callback -- an IDebugExpressionCallback
-
-        result - void
-        """
+    def Start(self, callback: PyIDebugExpressionCallBack) -> None:
         RaiseNotImpl("Start")
 
-    def Abort(self):
-        """
-        no params
-        result -- void
-        """
+    def Abort(self) -> None:
         RaiseNotImpl("Abort")
 
-    def QueryIsComplete(self):
-        """
-        no params
-        result -- void
-        """
+    def QueryIsComplete(self) -> int | None:
         RaiseNotImpl("QueryIsComplete")
 
-    def GetResultAsString(self):
+    def GetResultAsString(self) -> tuple[int, str]:
         RaiseNotImpl("GetResultAsString")
 
-    def GetResultAsDebugProperty(self):
+    def GetResultAsDebugProperty(self) -> tuple[int, PyIDebugProperty]:
         RaiseNotImpl("GetResultAsDebugProperty")
 
 
@@ -579,5 +570,5 @@ class ProvideExpressionContexts:
     _public_methods_ = ["EnumExpressionContexts"]
     _com_interfaces_ = [axdebug.IID_IProvideExpressionContexts]
 
-    def EnumExpressionContexts(self):
+    def EnumExpressionContexts(self) -> PyIEnumDebugExpressionContexts | None:
         RaiseNotImpl("EnumExpressionContexts")

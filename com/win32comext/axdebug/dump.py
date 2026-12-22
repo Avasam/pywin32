@@ -5,7 +5,7 @@ from win32com.axdebug import axdebug
 from win32com.client.util import Enumerator
 
 
-def DumpDebugApplicationNode(node, level=0):
+def DumpDebugApplicationNode(node, level=0) -> None:
     # Recursive dump of a DebugApplicationNode
     spacer = " " * level
     for desc, attr in [
@@ -36,7 +36,7 @@ def DumpDebugApplicationNode(node, level=0):
         DumpDebugApplicationNode(child, level + 1)
 
 
-def dumpall():
+def dumpall() -> None:
     dm = pythoncom.CoCreateInstance(
         axdebug.CLSID_MachineDebugManager,
         None,

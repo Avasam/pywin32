@@ -1,9 +1,12 @@
-# Utility function for wrapping objects.  Centralising allows me to turn
-# debugging on and off for the entire package in a single spot.
+"""Utility function for wrapping objects.  Centralising allows me to turn
+debugging on and off for the entire package in a single spot."""
+
+from __future__ import annotations
 
 import os
 import sys
 import traceback
+from typing import NoReturn
 
 import win32api
 import win32com.server.dispatcher
@@ -15,7 +18,7 @@ from win32com.server.exception import COMException
 debugging = "DEBUG_AXDEBUG" in os.environ
 
 
-def trace(*args):
+def trace(*args) -> None:
     if not debugging:
         return
     print(str(win32api.GetCurrentThreadId()) + ":", end=" ")
@@ -30,8 +33,7 @@ def trace(*args):
 # p->GetSomeInterface( &p2 );
 # p1==p2
 # By default, this is _not_ true for Python.
-# (Now this is only true for Document objects, and Python
-# now does ensure this.
+# (Now this is only true for Document objects, and Python now does ensure this)
 
 
 def _wrap(object, iid):
@@ -39,7 +41,7 @@ def _wrap(object, iid):
     return win32com.server.util.wrap(object, iid, useDispatcher=useDispatcher)
 
 
-def RaiseNotImpl(who=None):
+def RaiseNotImpl(who=None) -> NoReturn:
     if who is not None:
         print(f"********* Function {who} Raising E_NOTIMPL  ************")
 
@@ -52,7 +54,7 @@ def RaiseNotImpl(who=None):
 
 
 class Dispatcher(win32com.server.dispatcher.DispatcherWin32trace):
-    def __init__(self, policyClass, object):
+    def __init__(self, policyClass, object) -> None:
         win32com.server.dispatcher.DispatcherTrace.__init__(self, policyClass, object)
         import win32traceutil  # Sets up everything.
 

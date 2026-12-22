@@ -1,5 +1,7 @@
 """General Server side utilities"""
 
+from typing import Any
+
 import pythoncom
 import winerror
 
@@ -100,7 +102,9 @@ class ListEnumeratorGateway(ListEnumerator):
     See also the @ListEnumerator@ class and the @NewEnum@ function.
     """
 
-    def Next(self, count):
+    # Any: The item type depends on what _wrap returns in each subclass, mostly PyI* interfaces.
+    # Not worth making generic, only the C++ gateways call this. Subclasses can override with a precise type.
+    def Next(self, count: int) -> list[Any]:
         result = self._list_[self.index : self.index + count]
         self.Skip(count)
         return list(map(self._wrap, result))

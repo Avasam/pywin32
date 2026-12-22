@@ -3,10 +3,27 @@
 Provides Implements a nearly complete wrapper for a stack frame.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, NoReturn
+
 import pythoncom
 
 from . import axdebug, expressions, gateways
 from .util import RaiseNotImpl, _wrap, trace
+
+if TYPE_CHECKING:
+    from _typeshed import Incomplete
+    from _win32typing import (
+        PyIDebugCodeContext,
+        PyIDebugProperty,
+        PyIDebugStackFrame,
+        PyIEnumDebugPropertyInfo,
+        PyIEnumDebugStackFrames,
+        PyIUnknown,
+    )
+    from typing_extensions import LiteralString
+
 
 # def trace(*args):
 #     pass
@@ -17,7 +34,7 @@ class EnumDebugStackFrames(gateways.EnumDebugStackFrames):
     of DebugStackFrame objects.
     """
 
-    def __init__(self, debugger):
+    def __init__(self, debugger) -> None:
         infos = []
         frame = debugger.currentframe
         # print("Stack check")
@@ -51,13 +68,17 @@ class EnumDebugStackFrames(gateways.EnumDebugStackFrames):
     # def __del__(self):
     #     print("EnumDebugStackFrames dying")
 
-    def Next(self, count):
+    def Next(
+        self, count
+    ) -> list[tuple[PyIDebugStackFrame, int, int, int, PyIUnknown | None]]:
         return gateways.EnumDebugStackFrames.Next(self, count)
 
     # def _query_interface_(self, iid):
     #     from win32com.util import IIDToInterfaceName
+
     #     print(f"EnumDebugStackFrames QI with {IIDToInterfaceName(iid)} ({iid})")
     #     return 0
+
     def _wrap(self, obj):
         # This enum returns a tuple, with 2 com objects in it.
         obFrame, mn, lm, fFinal, obFinal = obj
@@ -68,14 +89,15 @@ class EnumDebugStackFrames(gateways.EnumDebugStackFrames):
 
 
 class DebugStackFrame(gateways.DebugStackFrame):
-    def __init__(self, frame, lineno, codeContainer):
+    def __init__(self, frame, lineno, codeContainer) -> None:
         self.frame = frame
         self.lineno = lineno
         self.codeContainer = codeContainer
-        self.expressionContext = None
+        self.expressionContext: Incomplete = None
 
     # def __del__(self):
     #     print("DSF dying")
+
     def _query_interface_(self, iid):
         if iid == axdebug.IID_IDebugExpressionContext:
             if self.expressionContext is None:
@@ -90,23 +112,23 @@ class DebugStackFrame(gateways.DebugStackFrame):
 
     #
     # The following need implementation
-    def GetThread(self):
+    def GetThread(self) -> NoReturn:
         """Returns the thread associated with this stack frame.
 
         Result must be a IDebugApplicationThread
         """
         RaiseNotImpl("GetThread")
 
-    def GetCodeContext(self):
+    def GetCodeContext(self) -> PyIDebugCodeContext:
         offset = self.codeContainer.GetPositionOfLine(self.lineno)
         return self.codeContainer.GetCodeContextAtPosition(offset)
 
     #
     # The following are usefully implemented
-    def GetDescriptionString(self, fLong):
+    def GetDescriptionString(self, fLong) -> str:
         filename = self.frame.f_code.co_filename
         s = ""
-        if 0:  # fLong:
+        if False:  # fLong:
             s += filename
         if self.frame.f_code.co_name:
             s += self.frame.f_code.co_name
@@ -114,13 +136,13 @@ class DebugStackFrame(gateways.DebugStackFrame):
             s += "<lambda>"
         return s
 
-    def GetLanguageString(self, fLong):
+    def GetLanguageString(self, fLong) -> LiteralString:
         if fLong:
             return "Python ActiveX Scripting Engine"
         else:
             return "Python"
 
-    def GetDebugProperty(self):
+    def GetDebugProperty(self) -> PyIDebugProperty:
         return _wrap(StackFrameDebugProperty(self.frame), axdebug.IID_IDebugProperty)
 
 
@@ -128,21 +150,23 @@ class DebugStackFrameSniffer:
     _public_methods_ = ["EnumStackFrames"]
     _com_interfaces_ = [axdebug.IID_IDebugStackFrameSniffer]
 
-    def __init__(self, debugger):
+    def __init__(self, debugger) -> None:
         self.debugger = debugger
         trace("DebugStackFrameSniffer instantiated")
 
     # def __del__(self):
     #     print("DSFS dying")
-    def EnumStackFrames(self):
+
+    def EnumStackFrames(self) -> PyIEnumDebugStackFrames:
         trace("DebugStackFrameSniffer.EnumStackFrames called")
         return _wrap(
             EnumDebugStackFrames(self.debugger), axdebug.IID_IEnumDebugStackFrames
         )
 
 
-# A DebugProperty for a stack frame.
 class StackFrameDebugProperty:
+    """A DebugProperty for a stack frame."""
+
     _com_interfaces_ = [axdebug.IID_IDebugProperty]
     _public_methods_ = [
         "GetPropertyInfo",
@@ -152,20 +176,19 @@ class StackFrameDebugProperty:
         "GetParent",
     ]
 
-    def __init__(self, frame):
+    def __init__(self, frame) -> None:
         self.frame = frame
 
-    def GetPropertyInfo(self, dwFieldSpec, nRadix):
+    def GetPropertyInfo(self, dwFieldSpec, nRadix) -> NoReturn:
         RaiseNotImpl("StackFrameDebugProperty::GetPropertyInfo")
 
-    def GetExtendedInfo(self):  ### Note - not in the framework.
+    def GetExtendedInfo(self) -> NoReturn:  ### Note - not in the framework.
         RaiseNotImpl("StackFrameDebugProperty::GetExtendedInfo")
 
-    def SetValueAsString(self, value, radix):
-        #
+    def SetValueAsString(self, value, radix) -> None:
         RaiseNotImpl("DebugProperty::SetValueAsString")
 
-    def EnumMembers(self, dwFieldSpec, nRadix, iid):
+    def EnumMembers(self, dwFieldSpec, nRadix, iid) -> PyIEnumDebugPropertyInfo:
         print("EnumMembers", dwFieldSpec, nRadix, iid)
         from . import expressions
 
@@ -173,6 +196,6 @@ class StackFrameDebugProperty:
             self.frame.f_locals, dwFieldSpec, nRadix, iid, self.frame
         )
 
-    def GetParent(self):
+    def GetParent(self) -> NoReturn:
         # return IDebugProperty
         RaiseNotImpl("DebugProperty::GetParent")

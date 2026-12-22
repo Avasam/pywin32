@@ -1,5 +1,9 @@
 """Management of documents for AXDebugging."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import pythoncom
 import win32api
 from win32com.server.util import unwrap
@@ -7,31 +11,43 @@ from win32com.server.util import unwrap
 from . import axdebug, gateways
 from .util import _wrap, trace
 
+if TYPE_CHECKING:
+    from _typeshed import Incomplete
+    from _win32typing import PyIDebugDocument, PyIDebugDocumentContext, PyIID
+    from typing_extensions import LiteralString
+
+    from .codecontainer import SourceCodeContainer
+
 # def trace(*args):
 #     pass
 
 
-def GetGoodFileName(fname):
+def GetGoodFileName(fname: str) -> str:
     if fname[0] != "<":
-        return win32api.GetFullPathName(fname)
+        return win32api.GetFullPathName(fname)  # type: ignore[no-any-return]
     return fname
 
 
 class DebugDocumentProvider(gateways.DebugDocumentProvider):
-    def __init__(self, doc):
+    # TODO: Fix in typeshed's _win32typing.pyi, PyIDebugDocument should derive from PyIDebugDocumentInfo,
+    # whose GetName should take a DOCUMENTNAMETYPE and return a str
+    def __init__(self, doc: PyIDebugDocument) -> None:
         self.doc = doc
 
-    def GetName(self, dnt):
-        return self.doc.GetName(dnt)
+    def GetName(self, dnt) -> str:
+        return self.doc.GetName(dnt)  # type: ignore[no-any-return]
 
-    def GetDocumentClassId(self):
+    def GetDocumentClassId(self) -> PyIID | str:
         return self.doc.GetDocumentClassId()
 
-    def GetDocument(self):
+    def GetDocument(self) -> PyIDebugDocument:
         return self.doc
 
 
 class DebugDocumentText(gateways.DebugDocumentText):
+    """A class which implements a DebugDocumentText,
+    using the functionality provided by a codeContainer"""
+
     _com_interfaces_ = (
         gateways.DebugDocumentInfo._com_interfaces_
         + gateways.DebugDocumentText._com_interfaces_
@@ -43,9 +59,7 @@ class DebugDocumentText(gateways.DebugDocumentText):
         + gateways.DebugDocument._public_methods_
     )
 
-    # A class which implements a DebugDocumentText, using the functionality
-    # provided by a codeContainer
-    def __init__(self, codeContainer):
+    def __init__(self, codeContainer: SourceCodeContainer) -> None:
         gateways.DebugDocumentText.__init__(self)
         gateways.DebugDocumentInfo.__init__(self)
         gateways.DebugDocument.__init__(self)
@@ -57,28 +71,30 @@ class DebugDocumentText(gateways.DebugDocumentText):
         self.codeContainer = None
 
     # IDebugDocumentInfo
-    def GetName(self, dnt):
+    def GetName(self, dnt) -> str:
         return self.codeContainer.GetName(dnt)
 
-    def GetDocumentClassId(self):
+    def GetDocumentClassId(self) -> LiteralString:
         return "{DF630910-1C1D-11d0-AE36-8C0F5E000000}"
 
     # IDebugDocument has no methods!
     #
 
     # IDebugDocumentText methods.
-    # def GetDocumentAttributes
-    def GetSize(self):
+    # def GetDocumentAttributes(self) -> int: ...
+    def GetSize(self) -> tuple[int, int]:
         # trace("GetSize")
         return self.codeContainer.GetNumLines(), self.codeContainer.GetNumChars()
 
-    def GetPositionOfLine(self, cLineNumber):
+    def GetPositionOfLine(self, cLineNumber) -> int:
         return self.codeContainer.GetPositionOfLine(cLineNumber)
 
-    def GetLineOfPosition(self, charPos):
+    def GetLineOfPosition(self, charPos) -> tuple[int, int]:
         return self.codeContainer.GetLineOfPosition(charPos)
 
-    def GetText(self, charPos, maxChars, wantAttr):
+    def GetText(
+        self, charPos, maxChars, wantAttr
+    ) -> tuple[str, list[int | tuple[int, int]]]:
         # Get all the attributes, else the tokenizer will get upset.
         # XXX - not yet!
         # trace("GetText", charPos, maxChars, wantAttr)
@@ -86,13 +102,14 @@ class DebugDocumentText(gateways.DebugDocumentText):
         attr = cont.GetSyntaxColorAttributes()
         return cont.GetText(), attr
 
-    def GetPositionOfContext(self, context):
+    def GetPositionOfContext(self, context) -> tuple[int, int]:
         trace("GetPositionOfContext", context)
         context = unwrap(context)
         return context.offset, context.length
 
-    # Return a DebugDocumentContext.
-    def GetContextOfPosition(self, charPos, maxChars):
+    def GetContextOfPosition(
+        self, charPos: int, maxChars: int
+    ) -> PyIDebugDocumentContext:
         # Make one
         doc = _wrap(self, axdebug.IID_IDebugDocument)
         rc = self.codeContainer.GetCodeContextAtPosition(charPos)
@@ -109,20 +126,20 @@ class CodeContainerProvider:
     a dictionary of nodes and providers.
     """
 
-    def __init__(self):
-        self.ccsAndNodes = {}
+    def __init__(self) -> None:
+        self.ccsAndNodes: dict[str, tuple[SourceCodeContainer, Incomplete]] = {}
 
-    def AddCodeContainer(self, cc, node=None):
+    def AddCodeContainer(self, cc, node=None) -> None:
         fname = GetGoodFileName(cc.fileName)
         self.ccsAndNodes[fname] = cc, node
 
-    def FromFileName(self, fname):
+    def FromFileName(self, fname) -> SourceCodeContainer | None:
         cc, node = self.ccsAndNodes.get(GetGoodFileName(fname), (None, None))
         # if cc is None:
         #     print(f"FromFileName for {fname} returning None")
         return cc
 
-    def Close(self):
+    def Close(self) -> None:
         for cc, node in self.ccsAndNodes.values():
             try:
                 # Must close the node before closing the provider

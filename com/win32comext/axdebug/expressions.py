@@ -1,16 +1,28 @@
+from __future__ import annotations
+
 import io
 import sys
 import traceback
 from pprint import pprint
+from typing import TYPE_CHECKING, NoReturn
 
 import winerror
 
 from . import axdebug, gateways
 from .util import RaiseNotImpl, _wrap
 
+if TYPE_CHECKING:
+    from _typeshed import Incomplete
+    from _win32typing import (
+        PyIDebugExpression,
+        PyIDebugProperty,
+        PyIEnumDebugPropertyInfo,
+    )
+    from typing_extensions import LiteralString
 
-# Given an object, return a nice string
-def MakeNiceString(ob):
+
+def MakeNiceString(ob) -> str:
+    """Given an object, return a nice string"""
     stream = io.StringIO()
     pprint(ob, stream)
     return stream.getvalue().strip()
@@ -21,33 +33,33 @@ class ProvideExpressionContexts(gateways.ProvideExpressionContexts):
 
 
 class ExpressionContext(gateways.DebugExpressionContext):
-    def __init__(self, frame):
+    def __init__(self, frame) -> None:
         self.frame = frame
 
-    def ParseLanguageText(self, code, radix, delim, flags):
+    def ParseLanguageText(self, code, radix, delim, flags) -> PyIDebugExpression:
         return _wrap(
             Expression(self.frame, code, radix, delim, flags),
             axdebug.IID_IDebugExpression,
         )
 
-    def GetLanguageInfo(self):
+    def GetLanguageInfo(self) -> tuple[LiteralString, LiteralString]:
         # print("GetLanguageInfo")
         return "Python", "{DF630910-1C1D-11d0-AE36-8C0F5E000000}"
 
 
 class Expression(gateways.DebugExpression):
-    def __init__(self, frame, code, radix, delim, flags):
-        self.callback = None
+    def __init__(self, frame, code, radix, delim, flags) -> None:
+        self.callback: Incomplete = None
         self.frame = frame
         self.code = code
         self.radix = radix
         self.delim = delim
         self.flags = flags
         self.isComplete = 0
-        self.result = None
+        self.result: Incomplete = None
         self.hresult = winerror.E_UNEXPECTED
 
-    def Start(self, callback):
+    def Start(self, callback) -> None:
         try:
             try:
                 try:
@@ -69,17 +81,17 @@ class Expression(gateways.DebugExpression):
             self.isComplete = 1
             callback.onComplete()
 
-    def Abort(self):
+    def Abort(self) -> None:
         print("** ABORT **")
 
-    def QueryIsComplete(self):
+    def QueryIsComplete(self) -> int:
         return self.isComplete
 
-    def GetResultAsString(self):
+    def GetResultAsString(self) -> tuple[int, str]:
         # print("GetStrAsResult returning", self.result)
         return self.hresult, MakeNiceString(self.result)
 
-    def GetResultAsDebugProperty(self):
+    def GetResultAsDebugProperty(self) -> tuple[int, PyIDebugProperty]:
         result = _wrap(
             DebugProperty(self.code, self.result, None, self.hresult),
             axdebug.IID_IDebugProperty,
@@ -87,7 +99,9 @@ class Expression(gateways.DebugExpression):
         return self.hresult, result
 
 
-def MakeEnumDebugProperty(object, dwFieldSpec, nRadix, iid, stackFrame=None):
+def MakeEnumDebugProperty(
+    object, dwFieldSpec, nRadix, iid, stackFrame=None
+) -> PyIEnumDebugPropertyInfo:
     name_vals = []
     if hasattr(object, "items") and hasattr(object, "keys"):  # If it is a dict.
         name_vals = object.items()
@@ -104,9 +118,21 @@ def MakeEnumDebugProperty(object, dwFieldSpec, nRadix, iid, stackFrame=None):
 
 
 def GetPropertyInfo(
-    obname, obvalue, dwFieldSpec, nRadix, hresult=0, dictionary=None, stackFrame=None
-):
-    # returns a tuple
+    obname,
+    obvalue,
+    dwFieldSpec,
+    nRadix,
+    hresult: int = 0,
+    dictionary=None,
+    stackFrame=None,
+) -> tuple[
+    str | None,
+    str | None,
+    str | None,
+    str | None,
+    int | None,
+    PyIDebugProperty | None,
+]:
     name = typ = value = fullname = attrib = dbgprop = None
     if dwFieldSpec & axdebug.DBGPROP_INFO_VALUE:
         value = MakeNiceString(obvalue)
@@ -152,7 +178,7 @@ class EnumDebugPropertyInfo(ListEnumeratorGateway):
     _public_methods_ = ListEnumeratorGateway._public_methods_ + ["GetCount"]
     _com_interfaces_ = [axdebug.IID_IEnumDebugPropertyInfo]
 
-    def GetCount(self):
+    def GetCount(self) -> int:
         return len(self._list_)
 
     def _wrap(self, ob):
@@ -170,8 +196,14 @@ class DebugProperty:
     ]
 
     def __init__(
-        self, name, value, parent=None, hresult=0, dictionary=None, stackFrame=None
-    ):
+        self,
+        name,
+        value,
+        parent=None,
+        hresult: int = 0,
+        dictionary=None,
+        stackFrame=None,
+    ) -> None:
         self.name = name
         self.value = value
         self.parent = parent
@@ -179,7 +211,16 @@ class DebugProperty:
         self.dictionary = dictionary
         self.stackFrame = stackFrame
 
-    def GetPropertyInfo(self, dwFieldSpec, nRadix):
+    def GetPropertyInfo(
+        self, dwFieldSpec, nRadix
+    ) -> tuple[
+        str | None,
+        str | None,
+        str | None,
+        str | None,
+        int | None,
+        PyIDebugProperty | None,
+    ]:
         return GetPropertyInfo(
             self.name,
             self.value,
@@ -190,10 +231,10 @@ class DebugProperty:
             self.stackFrame,
         )
 
-    def GetExtendedInfo(self):  ### Note - not in the framework.
+    def GetExtendedInfo(self) -> NoReturn:  ### Note - not in the framework.
         RaiseNotImpl("DebugProperty::GetExtendedInfo")
 
-    def SetValueAsString(self, value, radix):
+    def SetValueAsString(self, value, radix) -> None:
         if self.stackFrame and self.dictionary:
             self.dictionary[self.name] = eval(
                 value, self.stackFrame.f_globals, self.stackFrame.f_locals
@@ -201,12 +242,11 @@ class DebugProperty:
         else:
             RaiseNotImpl("DebugProperty::SetValueAsString")
 
-    def EnumMembers(self, dwFieldSpec, nRadix, iid):
-        # Returns IEnumDebugPropertyInfo
+    def EnumMembers(self, dwFieldSpec, nRadix, iid) -> PyIEnumDebugPropertyInfo:
         return MakeEnumDebugProperty(
             self.value, dwFieldSpec, nRadix, iid, self.stackFrame
         )
 
-    def GetParent(self):
+    def GetParent(self) -> NoReturn:
         # return IDebugProperty
         RaiseNotImpl("DebugProperty::GetParent")

@@ -1,40 +1,53 @@
+from __future__ import annotations
+
 import os
 import sys
+from typing import TYPE_CHECKING
 
 import pythoncom
 from win32com.axdebug import adb, axdebug, codecontainer, documents, expressions
 from win32com.axdebug.util import _wrap
 
-currentDebugger = None
+if TYPE_CHECKING:
+    from types import ModuleType
+
+    from _typeshed import Incomplete
+    from _win32typing import PyIDebugApplication, PyIDebugApplicationNode
+
+
+currentDebugger: Incomplete = None
 
 
 class ModuleTreeNode:
     """Helper class for building a module tree"""
 
-    def __init__(self, module):
+    def __init__(self, module) -> None:
         modName = module.__name__
         self.moduleName = modName
         self.module = module
-        self.realNode = None
+        self.realNode: Incomplete = None
         self.cont = codecontainer.SourceModuleContainer(module)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return f"<ModuleTreeNode wrapping {self.module}>"
 
-    def Attach(self, parentRealNode):
+    def Attach(self, parentRealNode) -> None:
         self.realNode.Attach(parentRealNode)
 
-    def Close(self):
+    def Close(self) -> None:
         self.module = None
         self.cont = None
         self.realNode = None
 
 
-def BuildModule(module, built_nodes, rootNode, create_node_fn, create_node_args):
+def BuildModule(
+    module, built_nodes, rootNode, create_node_fn, create_node_args
+) -> None:
     if module:
         keep = module.__name__
         keep = keep and (built_nodes.get(module) is None)
-        if keep and hasattr(module, "__file__"):
+        # __file__ is None for namespace packages, and missing for built-in modules
+        if keep and getattr(module, "__file__", None):
             keep = os.path.splitext(module.__file__)[1].lower() not in [
                 ".pyd",
                 ".dll",
@@ -63,24 +76,24 @@ def BuildModule(module, built_nodes, rootNode, create_node_fn, create_node_args)
         node.Attach(parentNode)
 
 
-def RefreshAllModules(builtItems, rootNode, create_node, create_node_args):
+def RefreshAllModules(builtItems, rootNode, create_node, create_node_args) -> None:
     for module in sys.modules.values():
         BuildModule(module, builtItems, rootNode, create_node, create_node_args)
 
 
-# realNode = pdm.CreateDebugDocumentHelper(None) # DebugDocumentHelper node?
-# app.CreateApplicationNode() # doc provider node.
+# realNode = pdm.CreateDebugDocumentHelper(None)  # DebugDocumentHelper node?
+# app.CreateApplicationNode()  # doc provider node.
 
 
 class CodeContainerProvider(documents.CodeContainerProvider):
-    def __init__(self, axdebugger):
+    def __init__(self, axdebugger) -> None:
         self.axdebugger = axdebugger
         documents.CodeContainerProvider.__init__(self)
         self.currentNumModules = len(sys.modules)
-        self.nodes = {}
+        self.nodes: dict[ModuleType, ModuleTreeNode] = {}
         self.axdebugger.RefreshAllModules(self.nodes, self)
 
-    def FromFileName(self, fname):
+    def FromFileName(self, fname) -> codecontainer.SourceCodeContainer | None:
         # It appears we can't add modules during a debug session!
         # if self.currentNumModules != len(sys.modules):
         #     self.axdebugger.RefreshAllModules(self.nodes, self)
@@ -89,7 +102,7 @@ class CodeContainerProvider(documents.CodeContainerProvider):
         #     print("File:", key)
         return documents.CodeContainerProvider.FromFileName(self, fname)
 
-    def Close(self):
+    def Close(self) -> None:
         documents.CodeContainerProvider.Close(self)
         self.axdebugger = None
         print(f"Closing {len(self.nodes)} nodes")
@@ -99,28 +112,36 @@ class CodeContainerProvider(documents.CodeContainerProvider):
 
 
 class OriginalInterfaceMaker:
-    def MakeInterfaces(self, pdm):
+    def MakeInterfaces(
+        self, pdm
+    ) -> tuple[PyIDebugApplication, PyIDebugApplicationNode]:
         app = self.pdm.CreateApplication()
         self.cookie = pdm.AddApplication(app)
         root = app.GetRootNode()
         return app, root
 
-    def CloseInterfaces(self, pdm):
+    def CloseInterfaces(self, pdm) -> None:
         pdm.RemoveApplication(self.cookie)
 
 
 class SimpleHostStyleInterfaceMaker:
-    def MakeInterfaces(self, pdm):
+    def MakeInterfaces(
+        self, pdm
+    ) -> tuple[PyIDebugApplication, PyIDebugApplicationNode]:
         app = pdm.GetDefaultApplication()
         root = app.GetRootNode()
         return app, root
 
-    def CloseInterfaces(self, pdm):
+    def CloseInterfaces(self, pdm) -> None:
         pass
 
 
 class AXDebugger:
-    def __init__(self, interfaceMaker=None, processName=None):
+    def __init__(
+        self,
+        interfaceMaker=None,
+        processName=None,
+    ) -> None:
         if processName is None:
             processName = "Python Process"
         if interfaceMaker is None:
@@ -150,12 +171,12 @@ class AXDebugger:
         contProvider = CodeContainerProvider(self)
         self.pydebugger.AttachApp(self.app, contProvider)
 
-    def Break(self):
+    def Break(self) -> None:
         # Get the frame we start debugging from - this is the frame 1 level up
         try:
-            1 + ""
+            1 + ""  # type: ignore[operator] # Raises on purpose, to get a traceback
         except:
-            frame = sys.exc_info()[2].tb_frame.f_back
+            frame = sys.exc_info()[2].tb_frame.f_back  # type: ignore[union-attr]
 
         # Get/create the debugger, and tell it to break.
         self.app.StartDebugSession()
@@ -164,7 +185,7 @@ class AXDebugger:
         self.pydebugger.SetupAXDebugging(None, frame)
         self.pydebugger.set_trace()
 
-    def Close(self):
+    def Close(self) -> None:
         self.pydebugger.ResetAXDebugging()
         self.interfaceMaker.CloseInterfaces(self.pdm)
         self.pydebugger.CloseApp()
@@ -176,12 +197,12 @@ class AXDebugger:
         self.pydebugger = None
         self.root = None
 
-    def RefreshAllModules(self, nodes, containerProvider):
+    def RefreshAllModules(self, nodes, containerProvider) -> None:
         RefreshAllModules(
             nodes, self.root, self.CreateApplicationNode, (containerProvider,)
         )
 
-    def CreateApplicationNode(self, node, containerProvider):
+    def CreateApplicationNode(self, node, containerProvider) -> PyIDebugApplicationNode:
         realNode = self.app.CreateApplicationNode()
 
         document = documents.DebugDocumentText(node.cont)
@@ -204,7 +225,7 @@ def _GetCurrentDebugger():
     return currentDebugger
 
 
-def Break():
+def Break() -> None:
     _GetCurrentDebugger().Break()
 
 
@@ -212,18 +233,18 @@ brk = Break
 set_trace = Break
 
 
-def dosomethingelse():
+def dosomethingelse() -> None:
     a = 2
     b = "Hi there"
 
 
-def dosomething():
+def dosomething() -> None:
     a = 1
     b = 2
     dosomethingelse()
 
 
-def test():
+def test() -> None:
     Break()
     input("Waiting...")
     dosomething()

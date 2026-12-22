@@ -1,9 +1,20 @@
 """A module for managing the AXDebug I*Contexts"""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from . import adb, axdebug, gateways
 
 # Utility function for wrapping object created by this module.
 from .util import _wrap
+
+if TYPE_CHECKING:
+    from _win32typing import (
+        PyIDebugDocument,
+        PyIDebugDocumentContext,
+        PyIEnumDebugCodeContexts,
+    )
 
 
 class DebugCodeContext(gateways.DebugCodeContext, gateways.DebugDocumentContext):
@@ -19,7 +30,7 @@ class DebugCodeContext(gateways.DebugCodeContext, gateways.DebugDocumentContext)
         + gateways.DebugDocumentContext._com_interfaces_
     )
 
-    def __init__(self, lineNo, charPos, len, codeContainer, debugSite):
+    def __init__(self, lineNo, charPos, len, codeContainer, debugSite) -> None:
         self.debugSite = debugSite
         self.offset = charPos
         self.length = len
@@ -31,7 +42,7 @@ class DebugCodeContext(gateways.DebugCodeContext, gateways.DebugDocumentContext)
     def _Close(self):
         self.debugSite = None
 
-    def GetDocumentContext(self):
+    def GetDocumentContext(self) -> PyIDebugDocumentContext:
         if self.debugSite is not None:
             # We have a smart host - let him give it to us.
             return self.debugSite.GetDocumentContextFromPosition(
@@ -41,15 +52,15 @@ class DebugCodeContext(gateways.DebugCodeContext, gateways.DebugDocumentContext)
             # Simple host - Fine - I'll do it myself!
             return _wrap(self, axdebug.IID_IDebugDocumentContext)
 
-    def SetBreakPoint(self, bps):
+    def SetBreakPoint(self, bps) -> None:
         self.breakPointState = bps
         adb.OnSetBreakPoint(self, bps, self.lineno)
 
     # The DebugDocumentContext methods for simple hosts.
-    def GetDocument(self):
+    def GetDocument(self) -> PyIDebugDocument:
         return self.codeContainer.debugDocument
 
-    def EnumCodeContexts(self):
+    def EnumCodeContexts(self) -> PyIEnumDebugCodeContexts:
         return _wrap(EnumDebugCodeContexts([self]), axdebug.IID_IEnumDebugCodeContexts)
 
 

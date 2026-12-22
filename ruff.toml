@@ -33,6 +33,7 @@ select = [
 
   # Ensure modern type annotation syntax and best practices
   # Not including those covered by type-checkers or exclusive to Python 3.11+
+  "ANN2", # flake8-annotations return types (only checked in adodbapi, see per-file-ignores)
   "FA", # flake8-future-annotations
   "F404", # late-future-import
   "PYI", # flake8-pyi
@@ -50,6 +51,8 @@ select = [
   # "RUF069", # float-equality-comparison # TODO: Add with Ruff 0.15.1
 ]
 extend-ignore = [
+  # Only public API functions need explicit return annotations
+  "ANN202", # missing-return-type-private-function
   # Docstring stylistic rules we don't care about
   "D205", # missing-blank-line-after-summary
   "D209", # new-line-after-last-paragraph
@@ -79,7 +82,11 @@ extend-ignore = [
 "com/win32comext/{adsi,axscript,bits,ifilter,mapi,shell}/**" = ["UP031"]
 "win32/{Demos,lib,scripts,test}/**" = ["UP031"]
 # Sometimes a .format is still more readable for very long lines
-"!adodbapi/**" = ["UP032"] # Use f-string instead of format call
+"!{adodbapi,com/win32comext/axdebug}/**" = ["UP032"] # Use f-string instead of format call
+# TODO: Remove as the rest of the repo gets its public return types annotated
+"!com/win32comext/axdebug/**" = ["ANN2"]
+# Only public API functions need explicit return annotations
+"**/{test/,pywin32_testutil}*" = ["ANN2"]
 # S101 only applies to test suites.
 "!adodbapi/test/**" = ["S101"]
 # Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream

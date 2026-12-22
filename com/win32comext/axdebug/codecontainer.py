@@ -10,13 +10,17 @@ import os
 import sys
 import tokenize
 from keyword import kwlist
-from typing import Any
+from types import ModuleType
+from typing import TYPE_CHECKING, Any
 
 import win32api
 import winerror
 from win32com.axdebug import axdebug, contexts
 from win32com.axdebug.util import _wrap
 from win32com.server.exception import COMException
+
+if TYPE_CHECKING:
+    from _win32typing import PyIDebugCodeContext
 
 _keywords = {
     _keyword
@@ -31,14 +35,17 @@ class SourceCodeContainer:
     def __init__(
         self,
         text: str | None,
-        fileName="<Remove Me!>",
-        sourceContext=0,
-        startLineNumber=0,
+        fileName: str = "<Remove Me!>",
+        sourceContext: int = 0,
+        startLineNumber: int = 0,
         site=None,
         debugDocument=None,
-    ):
-        self.sourceContext = sourceContext  # The source context added by a smart host.
+    ) -> None:
+        self.sourceContext = sourceContext
+        """The source context added by a smart host."""
         self.text: str | None = text
+        self.lines: list[str] = []
+        self.lineOffsets: list[int] = [0]
         if text:
             self._buildlines()
         self.nextLineNo = 0
@@ -49,30 +56,38 @@ class SourceCodeContainer:
         self.startLineNumber = startLineNumber
         self.debugDocument = debugDocument
 
-    def _Close(self):
-        self.text = self.lines = self.lineOffsets = None
-        self.codeContexts = None
+    def _Close(self) -> None:
+        # Not None, which means "not loaded yet" and would have GetText read the file again
+        self.text = ""
+        self.lines = []
+        self.lineOffsets = [0]
+        self.codeContexts = {}
         self.debugDocument = None
         self.site = None
-        self.sourceContext = None
 
-    def GetText(self):
+    def GetText(self) -> str:
+        if self.text is None:
+            raise NotImplementedError(
+                "Subclasses created without text must implement GetText to load it"
+            )
         return self.text
 
-    def GetName(self, dnt):
-        raise NotImplementedError("You must subclass this")
+    def GetName(self, dnt) -> str:
+        raise NotImplementedError(
+            "Subclasses must implement GetName to be used as a debug document"
+        )
 
-    def GetFileName(self):
+    def GetFileName(self) -> str:
         return self.fileName
 
-    def GetPositionOfLine(self, cLineNumber):
+    def GetPositionOfLine(self, cLineNumber: int) -> int:
         self.GetText()  # Prime us.
         try:
             return self.lineOffsets[cLineNumber]
         except IndexError:
             raise COMException(scode=winerror.S_FALSE)
 
-    def GetLineOfPosition(self, charPos):
+    def GetLineOfPosition(self, charPos) -> tuple[int, int]:
         self.GetText()  # Prime us.
         lastOffset = 0
         lineNo = 0
@@ -87,7 +102,7 @@ class SourceCodeContainer:
         # print("GLOP ret=", lineNo, (charPos - lastOffset))
         return lineNo, (charPos - lastOffset)
 
-    def GetNextLine(self):
+    def GetNextLine(self) -> str:
         if self.nextLineNo >= len(self.lines):
             self.nextLineNo = 0  # auto-reset.
             return ""
@@ -95,14 +110,14 @@ class SourceCodeContainer:
         self.nextLineNo += 1
         return rc
 
-    def GetLine(self, num):
+    def GetLine(self, num: int) -> str:
         self.GetText()  # Prime us.
         return self.lines[num]
 
-    def GetNumChars(self):
+    def GetNumChars(self) -> int:
         return len(self.GetText())
 
-    def GetNumLines(self):
+    def GetNumLines(self) -> int:
         self.GetText()  # Prime us.
         return len(self.lines)
 
@@ -115,7 +130,7 @@ class SourceCodeContainer:
         r = self.text[pos:newpos]
         return r, newpos
 
-    def _buildlines(self):
+    def _buildlines(self) -> None:
         self.lines = []
         self.lineOffsets = [0]
         line, pos = self._buildline(0)
@@ -160,11 +175,11 @@ class SourceCodeContainer:
         else:
             self.attrs.append((attr, kwSize))
 
-    def GetSyntaxColorAttributes(self):
+    def GetSyntaxColorAttributes(self) -> list[int | tuple[int, int]]:
         self.lastPos = 0
-        self.attrs = []
+        self.attrs: list[int | tuple[int, int]] = []
         try:
-            for tokens in tokenize.tokenize(self.GetNextLine):
+            for tokens in tokenize.generate_tokens(self.GetNextLine):
                 self._ProcessToken(*tokens)
         except tokenize.TokenError:
             pass  # Ignore - will cause all subsequent text to be commented.
@@ -191,7 +206,7 @@ class SourceCodeContainer:
         return codecontext
 
     # Returns a DebugCodeContext.  debugDocument can be None for smart hosts.
-    def GetCodeContextAtPosition(self, charPos):
+    def GetCodeContextAtPosition(self, charPos) -> PyIDebugCodeContext:
         # trace("GetContextOfPos", charPos, maxChars)
         # Convert to line number.
         lineNo, offset = self.GetLineOfPosition(charPos)
@@ -205,7 +220,7 @@ class SourceCodeContainer:
 
 
 class SourceModuleContainer(SourceCodeContainer):
-    def __init__(self, module):
+    def __init__(self, module: ModuleType) -> None:
         self.module = module
         if fname := getattr(module, "__file__", ""):
             # Check for .pyc or even .pys!
@@ -222,7 +237,7 @@ class SourceModuleContainer(SourceCodeContainer):
                 fname = "<Unknown!>"
         SourceCodeContainer.__init__(self, None, fname)
 
-    def GetText(self):
+    def GetText(self) -> str:
         if self.text is None:
             fname = self.GetFileName()
             if fname:
@@ -235,16 +250,18 @@ class SourceModuleContainer(SourceCodeContainer):
             self._buildlines()
         return self.text
 
-    def GetName(self, dnt):
+    def GetName(self, dnt) -> str:
         name = self.module.__name__
-        try:
-            fname = win32api.GetFullPathName(self.module.__file__)
-        except win32api.error:
-            fname = self.module.__file__
-        except AttributeError:
+        # __file__ is None for namespace packages, and missing for built-in modules
+        if fname := getattr(self.module, "__file__", None):
+            try:
+                fname = win32api.GetFullPathName(fname)
+            except win32api.error:
+                pass
+        else:
             fname = name
         if dnt == axdebug.DOCUMENTNAMETYPE_APPNODE:
-            return name.split(".")[-1]
+            return name.rsplit(".", maxsplit=1)[-1]
         elif dnt == axdebug.DOCUMENTNAMETYPE_TITLE:
             return fname
         elif dnt == axdebug.DOCUMENTNAMETYPE_FILE_TAIL:
