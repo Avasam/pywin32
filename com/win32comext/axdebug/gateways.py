@@ -104,9 +104,10 @@ class DebugDocumentInfo:
 
 
 class DebugDocumentProvider(DebugDocumentInfo):
-    _public_methods_ = DebugDocumentInfo._public_methods_ + ["GetDocument"]
-    _com_interfaces_ = DebugDocumentInfo._com_interfaces_ + [
-        axdebug.IID_IDebugDocumentProvider
+    _public_methods_ = [*DebugDocumentInfo._public_methods_, "GetDocument"]
+    _com_interfaces_ = [
+        *DebugDocumentInfo._com_interfaces_,
+        axdebug.IID_IDebugDocumentProvider,
     ]
 
     def GetDocument(self) -> PyIDebugDocument:
@@ -122,8 +123,9 @@ class DebugApplicationNode(DebugDocumentProvider):
         + DebugDocumentProvider._public_methods_
     )
     _com_interfaces_ = [
-        axdebug.IID_IDebugDocumentProvider
-    ] + DebugDocumentProvider._com_interfaces_
+        axdebug.IID_IDebugDocumentProvider,
+        *DebugDocumentProvider._com_interfaces_,
+    ]
 
     def __init__(self) -> None:
         DebugDocumentProvider.__init__(self)
@@ -173,13 +175,13 @@ class DebugDocument(DebugDocumentInfo):
     """The base interface to all debug documents."""
 
     _public_methods_ = DebugDocumentInfo._public_methods_
-    _com_interfaces_ = [axdebug.IID_IDebugDocument] + DebugDocumentInfo._com_interfaces_
+    _com_interfaces_ = [axdebug.IID_IDebugDocument, *DebugDocumentInfo._com_interfaces_]
 
 
 class DebugDocumentText(DebugDocument):
     """The interface to a text only debug document."""
 
-    _com_interfaces_ = [axdebug.IID_IDebugDocumentText] + DebugDocument._com_interfaces_
+    _com_interfaces_ = [axdebug.IID_IDebugDocumentText, *DebugDocument._com_interfaces_]
     _public_methods_ = [
         "GetDocumentAttributes",
         "GetSize",
@@ -188,7 +190,8 @@ class DebugDocumentText(DebugDocument):
         "GetText",
         "GetPositionOfContext",
         "GetContextOfPosition",
-    ] + DebugDocument._public_methods_
+        *DebugDocument._public_methods_,
+    ]
 
     def __init__(self) -> None:
         pass
@@ -211,7 +214,7 @@ class DebugDocumentText(DebugDocument):
         RaiseNotImpl("GetLineOfPosition")
 
     def GetText(
-        self, charPos: int, maxChars: int, wantAttr: int
+        self, charPos: int, maxChars: int, wantAttr: bool
     ) -> tuple[str, Sequence[int | tuple[int, int]] | None]:
         """wantAttr -- Should the function compute attributes.
 
@@ -383,7 +386,7 @@ class DebugDocumentHost:
         pass
 
     def GetDeferredText(
-        self, dwTextStartCookie, maxChars, bWantAttr
+        self, dwTextStartCookie, maxChars, bWantAttr: bool
     ) -> tuple[str, Sequence[int | tuple[int, int]] | None]:
         RaiseNotImpl("GetDeferredText")
 

@@ -57,7 +57,7 @@ def BuildModule(
         # print("keeping", module.__name__)
         node = ModuleTreeNode(module)
         built_nodes[module] = node
-        realNode = create_node_fn(*(node,) + create_node_args)
+        realNode = create_node_fn(node, *create_node_args)
         node.realNode = realNode
 
         # Split into parent nodes.
