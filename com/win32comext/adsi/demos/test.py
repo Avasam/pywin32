@@ -3,7 +3,7 @@ from collections.abc import Callable
 
 import pythoncom
 import win32api
-from win32com.adsi import *
+from win32com.adsi import ADsGetObject, adsi
 
 verbose_level = 0
 
@@ -94,7 +94,7 @@ def _DumpObject(ob, level=0):
     print(f"{prefix}{ob.Class} object: {ob.Name}")
     # Do the directory object thing
     try:
-        dir_ob = ADsGetObject(ob.ADsPath, IID_IDirectoryObject)
+        dir_ob = ADsGetObject(ob.ADsPath, adsi.IID_IDirectoryObject)
     except pythoncom.com_error:
         dir_ob = None
     if dir_ob is not None:
@@ -141,7 +141,7 @@ for name, val in pythoncom.__dict__.items():
 def DumpSchema2():
     "Dumps the schema using an alternative technique"
     path = f"LDAP://{server}schema"
-    schema = ADsGetObject(path, IID_IADsContainer)
+    schema = ADsGetObject(path, adsi.IID_IADsContainer)
     nclass = nprop = nsyntax = 0
     for item in schema:
         item_class = item.Class.lower()
@@ -184,7 +184,7 @@ def DumpSchema2():
 
 def DumpGC():
     "Dumps the GC: object (whatever that is!)"
-    ob = ADsGetObject("GC:", IID_IADsContainer)
+    ob = ADsGetObject("GC:", adsi.IID_IADsContainer)
     for sub_ob in ob:
         print(f"GC ob: {sub_ob.Name} ({sub_ob.ADsPath})")
 
@@ -192,7 +192,7 @@ def DumpGC():
 def DumpLocalUsers():
     "Dumps the local machine users"
     path = f"WinNT://{local_name},computer"
-    ob = ADsGetObject(path, IID_IADsContainer)
+    ob = ADsGetObject(path, adsi.IID_IADsContainer)
     ob.put_Filter(["User", "Group"])
     for sub_ob in ob:
         print(f"User/Group: {sub_ob.Name} ({sub_ob.ADsPath})")
@@ -201,7 +201,7 @@ def DumpLocalUsers():
 def DumpLocalGroups():
     "Dumps the local machine groups"
     path = f"WinNT://{local_name},computer"
-    ob = ADsGetObject(path, IID_IADsContainer)
+    ob = ADsGetObject(path, adsi.IID_IADsContainer)
 
     ob.put_Filter(["Group"])
     for sub_ob in ob:
