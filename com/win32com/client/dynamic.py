@@ -15,7 +15,6 @@ Example
  >>> xl.Visible = 1 # The Excel window becomes visible.
 
 """
-from __future__ import annotations
 
 from __future__ import annotations
 
