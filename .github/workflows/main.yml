@@ -1,12 +1,17 @@
-# TEMPORARY, only for this trial branch: sorts the COM test files by how they behave with pytest-run-parallel
 name: CI
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
 
 concurrency:
+  # Cancel previous runs for the same PR, and for successive pushes to main.
+  # Ideally every push to main would be checked, but with matrices this large,
+  # merging two PRs back to back greatly slows down the checks of other PRs.
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
@@ -85,10 +90,12 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.15t"
-          architecture: x64
+          python-version: ${{ matrix.python-version }}
+          architecture: ${{ matrix.python-architecture }}
           check-latest: true
           allow-prereleases: true
 
@@ -271,7 +278,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.15t"
+          # This job only needs to target the oldest supported version
+          python-version: "3.9"
           activate-environment: true
       - run: uv pip install --group=checkers
 
