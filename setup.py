@@ -1,6 +1,4 @@
-from __future__ import annotations
-
-__doc__ = """This is a distutils setup-script for the pywin32 extensions.
+"""This is a distutils setup-script for the pywin32 extensions.
 
 The canonical source of truth for supported versions and build environments
 is [the GitHub CI](https://github.com/mhammond/pywin32/tree/main/.github/workflows).
@@ -21,8 +19,12 @@ often aren't available in all environments. The build process treats them as opt
 instead of a failing, it will report what was skipped, and why. See also
 build_env.md, which is getting out of date but might help getting everything
 required for an official build - see README.md for that process.
+
+Originally by Thomas Heller, started in 2000 or so.
 """
-# Originally by Thomas Heller, started in 2000 or so.
+
+from __future__ import annotations
+
 import logging
 import os
 import shutil
@@ -92,6 +94,83 @@ scintilla_licence_path = Path(gettempdir(), "Scintilla-License.txt")
 mapi_stubs_licence_path = Path(gettempdir(), "MAPIStubLibrary-License.txt")
 
 
+# Every system DLL our extensions import, and whether MSVC builds delay-load it
+# (/DELAYLOAD). A delay-loaded DLL is only loaded on the first call to one of its
+# functions, instead of when the extension is imported. Many of our modules only
+# use these DLLs for a handful of functions, so this keeps imports fast.
+# The linker only applies /DELAYLOAD to DLLs an extension actually imports from,
+# so this doesn't need to be kept in sync with each extension's libraries.
+#
+# my_build_ext._check_dll_imports() fails the build if an extension imports a
+# system DLL that isn't listed here, or if an entry isn't imported by any extension
+# (typo, or no longer used). To classify a new DLL:
+# 1. Already loaded by Python, pywintypes or pythoncom? Delaying it gains nothing:
+#    add it as False, with the reason.
+# 2. Missing on some supported Windows versions? Don't import it at all,
+#    use LoadLibrary/GetProcAddress with a fallback.
+# 3. Otherwise, add it as True. If linking then fails with LNK1194
+#    (data import, which can't be delay-loaded), change it to False.
+#
+# Only delay-load system DLLs that exist on every supported Windows version:
+# a delay-loaded DLL (or function) that's missing raises an SEH exception
+# (0xC06D007E / 0xC06D007F) on first call, instead of failing the import.
+DELAY_LOAD_SYSTEM_DLLS = {
+    "aclui.dll": True,
+    "activeds.dll": True,
+    "comctl32.dll": True,
+    "comdlg32.dll": True,
+    "credui.dll": True,
+    "crypt32.dll": True,
+    "dsound.dll": True,
+    "ktmw32.dll": True,
+    "loadperf.dll": True,
+    "lz32.dll": True,
+    "mpr.dll": True,
+    "msimg32.dll": True,
+    "mswsock.dll": True,
+    "netapi32.dll": True,
+    "ntdsapi.dll": True,
+    "odbc32.dll": True,
+    "oleacc.dll": True,
+    "pdh.dll": True,
+    "powrprof.dll": True,
+    "propsys.dll": True,
+    "query.dll": True,
+    "rasapi32.dll": True,
+    "secur32.dll": True,
+    "sfc.dll": True,
+    "shell32.dll": True,
+    "shlwapi.dll": True,
+    "urlmon.dll": True,
+    "userenv.dll": True,
+    "uxtheme.dll": True,
+    "wevtapi.dll": True,
+    "winhttp.dll": True,
+    "wininet.dll": True,
+    "winspool.drv": True,
+    "wtsapi32.dll": True,
+    "kernel32.dll": False,  # Needed by the delay-load helper itself
+    "advapi32.dll": False,  # Already loaded by Python itself
+    "version.dll": False,  # Already loaded by Python itself
+    "ws2_32.dll": False,  # Already loaded by Python itself
+    "user32.dll": False,  # Already loaded by pywintypes and pythoncom
+    "ole32.dll": False,  # Already loaded by pywintypes and pythoncom
+    "oleaut32.dll": False,  # Already loaded by pywintypes and pythoncom
+    "gdi32.dll": False,  # Already loaded by user32
+}
+# Non-system DLLs our extensions import (Python, the CRT, MFC).
+# Our own DLLs (pywintypes, pythoncom, win32ui, ...) are recognized from the build.
+NON_SYSTEM_DLL_PREFIXES = (
+    "python",
+    "libpypy",
+    "vcruntime",
+    "msvcp",
+    "ucrtbase",
+    "api-ms-win-crt-",
+    "mfc",
+)
+
+
 def remove_manifest_flags(ldflags: list[str]):
     ldflags[:] = [ldflag for ldflag in ldflags if not ldflag.startswith("/MANIFEST")]
 
@@ -109,7 +188,7 @@ class WinExt(Extension):
         define_macros=None,
         undef_macros=None,
         library_dirs=[],
-        libraries="",
+        libraries: list[str] = [],
         runtime_library_dirs=None,
         extra_objects=None,
         extra_compile_args=None,
@@ -122,12 +201,8 @@ class WinExt(Extension):
         optional_headers=[],
         depends=None,
         implib_name=None,
-        delay_load_libraries="",
     ):
         include_dirs = ["com/win32com/src/include", "win32/src"] + include_dirs
-        libraries = libraries.split()
-        self.delay_load_libraries = delay_load_libraries.split()
-        libraries.extend(self.delay_load_libraries)
 
         extra_link_args = extra_link_args or []
         if export_symbol_file and not is_mingw:
@@ -201,10 +276,13 @@ class WinExt(Extension):
             # Enable unwind semantics - some stuff needs it and I can't see it hurting
             self.extra_compile_args.append("/EHsc")
 
-            if self.delay_load_libraries:
-                self.libraries.append("delayimp")
-                for delay_lib in self.delay_load_libraries:
-                    self.extra_link_args.append(f"/delayload:{delay_lib}.dll")
+            # Lazy-load system DLLs, see DELAY_LOAD_SYSTEM_DLLS
+            self.libraries.append("delayimp")
+            for dll, delay_load in DELAY_LOAD_SYSTEM_DLLS.items():
+                if delay_load:
+                    self.extra_link_args.append(f"/DELAYLOAD:{dll}")
+            # LNK4199: /DELAYLOAD ignored; no imports found from that DLL
+            self.extra_link_args.append("/IGNORE:4199")
 
             # If someone needs a specially named implib created, handle that
             if self.implib_name:
@@ -573,6 +651,9 @@ class my_build_ext(build_ext):
             self.package = ext.get_pywin32_dir()
             self.build_extension(ext)
 
+        if self.compiler.compiler_type == "msvc":
+            self._check_dll_imports()
+
         for ext in W32_exe_files:
             self.package = ext.get_pywin32_dir()
             ext.finalize_options(self)
@@ -676,6 +757,96 @@ class my_build_ext(build_ext):
         )
 
         self._verstamp(full_name)
+
+    def _check_dll_imports(self) -> None:
+        """Ensure every system DLL our extensions import is classified
+        in DELAY_LOAD_SYSTEM_DLLS, and that every entry is still used.
+
+        /IGNORE:4199 silences /DELAYLOAD entries that match no import,
+        so a typo or a DLL we no longer use would otherwise go unnoticed.
+        """
+
+        def dll_names(dump_section: str):
+            # Imported DLL names are the only lines indented by exactly 4 spaces
+            return {
+                line.strip().lower()
+                for line in dump_section.partition("Summary")[0].splitlines()
+                if line.startswith("    ") and not line.startswith("     ")
+            }
+
+        excluded = {ext.name for ext, _ in self.excluded_extensions}
+        binaries = []
+        for ext in self.extensions:
+            if ext.name not in excluded:
+                self.package = ext.get_pywin32_dir()
+                binaries.append(self.get_ext_fullpath(ext.name))
+        own_dlls = {os.path.basename(binary).lower() for binary in binaries}
+
+        # DLL name -> names of the binaries importing it
+        normal_imports: dict[str, set[str]] = {}
+        delay_imports: dict[str, set[str]] = {}
+        for binary in binaries:
+            # /DUMP must be the first option
+            dump = subprocess.run(
+                [self.compiler.linker, "/DUMP", "/NOLOGO", "/IMPORTS", binary],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout
+            normal_section, _, delay_section = dump.partition(
+                "following delay load imports:"
+            )
+            normal_section = normal_section.partition("following imports:")[2]
+            for imports, section in (
+                (normal_imports, normal_section),
+                (delay_imports, delay_section),
+            ):
+                for dll in dll_names(section):
+                    imports.setdefault(dll, set()).add(os.path.basename(binary))
+
+        def describe(dlls: Iterable[str], imports: dict[str, set[str]]):
+            return "\n".join(
+                f"  {dll} (imported by {', '.join(sorted(imports[dll]))})"
+                for dll in sorted(dlls)
+            )
+
+        errors = []
+        if unclassified := {
+            dll
+            for dll in normal_imports.keys() - own_dlls
+            if DELAY_LOAD_SYSTEM_DLLS.get(dll) is not False
+            and not dll.startswith(NON_SYSTEM_DLL_PREFIXES)
+        }:
+            errors.append(
+                "These DLLs are imported normally, but DELAY_LOAD_SYSTEM_DLLS "
+                + "doesn't mark them False. Classify them (see the comment there):\n"
+                + describe(unclassified, normal_imports)
+            )
+        if not_delayed := {
+            dll for dll in delay_imports if not DELAY_LOAD_SYSTEM_DLLS.get(dll)
+        }:
+            errors.append(
+                "These DLLs are delay-loaded, but DELAY_LOAD_SYSTEM_DLLS "
+                + "doesn't mark them True:\n"
+                + describe(not_delayed, delay_imports)
+            )
+        unused = sorted(
+            dll
+            for dll, delay_load in DELAY_LOAD_SYSTEM_DLLS.items()
+            if dll not in (delay_imports if delay_load else normal_imports)
+        )
+        if unused:
+            message = (
+                "These DELAY_LOAD_SYSTEM_DLLS entries aren't imported by any "
+                + f"extension (typo, or no longer used?): {', '.join(unused)}"
+            )
+            if excluded:
+                # A skipped extension may be the only one using some of them
+                print(f"Warning: {message}")
+            else:
+                errors.append(message)
+        if errors:
+            raise RuntimeError("\n".join(errors))
 
     def build_extension(self, ext):
         # Some of these extensions are difficult to build, requiring various
@@ -1216,7 +1387,7 @@ pywintypes = WinExt_system32(
         "win32/src/PySecurityObjects.h",
     ],
     define_macros=[("BUILD_PYWINTYPES", None)],
-    libraries="advapi32 user32 ole32 oleaut32",
+    libraries=["advapi32", "user32", "ole32", "oleaut32"],
     implib_name="pywintypes",
 )
 
@@ -1229,9 +1400,9 @@ win32_extensions.append(
             "win32/src/PerfMon/PyPerfMsgs.mc",
             "win32/src/PerfMon/perfmondata.cpp",
         ],
-        libraries="advapi32",
+        libraries=["advapi32"],
         export_symbol_file="win32/src/PerfMon/perfmondata.def",
-        is_regular_dll=1,
+        is_regular_dll=True,
         depends=[
             "win32/src/PerfMon/perfutil.h",
             "win32/src/PerfMon/PyPerfMonControl.h",
@@ -1240,11 +1411,11 @@ win32_extensions.append(
 )
 
 for name, libraries, sources in (
-    ("mmapfile", "", "win32/src/mmapfilemodule.cpp"),
-    ("odbc", "odbc32 odbccp32", "win32/src/odbc.cpp"),
+    ("mmapfile", [], "win32/src/mmapfilemodule.cpp"),
+    ("odbc", ["odbc32", "odbccp32"], "win32/src/odbc.cpp"),
     (
         "perfmon",
-        "loadperf",
+        ["loadperf"],
         """
         win32/src/PerfMon/MappingManager.cpp
         win32/src/PerfMon/PerfCounterDefn.cpp
@@ -1252,11 +1423,11 @@ for name, libraries, sources in (
         win32/src/PerfMon/PyPerfMon.cpp
         """,
     ),
-    ("timer", "user32", "win32/src/timermodule.cpp"),
-    ("win32cred", "advapi32 credui", "win32/src/win32credmodule.cpp"),
+    ("timer", ["user32"], "win32/src/timermodule.cpp"),
+    ("win32cred", ["advapi32", "credui"], "win32/src/win32credmodule.cpp"),
     (
         "win32crypt",
-        "crypt32 advapi32",
+        ["crypt32", "advapi32"],
         """
         win32/src/win32crypt/win32cryptmodule.cpp
         win32/src/win32crypt/win32crypt_structs.cpp
@@ -1271,24 +1442,24 @@ for name, libraries, sources in (
     ),
     (
         "win32file",
-        "ws2_32 mswsock sfc advapi32",
+        ["ws2_32", "mswsock", "sfc", "advapi32"],
         """
         win32/src/win32file.i
         win32/src/win32file_comm.cpp
         """,
     ),
-    ("win32event", "user32", "win32/src/win32event.i"),
+    ("win32event", ["user32"], "win32/src/win32event.i"),
     (
         "win32clipboard",
-        "gdi32 user32 shell32",
+        ["gdi32", "user32", "shell32"],
         "win32/src/win32clipboardmodule.cpp",
     ),
     # win32gui handled below
-    ("win32job", "user32", "win32/src/win32job.i"),
-    ("win32lz", "lz32", "win32/src/win32lzmodule.cpp"),
+    ("win32job", ["user32"], "win32/src/win32job.i"),
+    ("win32lz", ["lz32"], "win32/src/win32lzmodule.cpp"),
     (
         "win32net",
-        "netapi32 advapi32",
+        ["netapi32", "advapi32"],
         """
         win32/src/win32net/win32netfile.cpp
         win32/src/win32net/win32netgroup.cpp
@@ -1299,19 +1470,19 @@ for name, libraries, sources in (
         win32/src/win32net/win32netuser.cpp
         """,
     ),
-    ("win32pdh", "pdh", "win32/src/win32pdhmodule.cpp"),
-    ("win32pipe", "", "win32/src/win32pipe.i"),
+    ("win32pdh", ["pdh"], "win32/src/win32pdhmodule.cpp"),
+    ("win32pipe", [], "win32/src/win32pipe.i"),
     (
         "win32print",
-        "winspool user32 gdi32",
+        ["winspool", "user32", "gdi32"],
         "win32/src/win32print/win32print.cpp",
     ),
-    ("win32process", "advapi32 user32", "win32/src/win32process.i"),
-    ("win32profile", "userenv", "win32/src/win32profilemodule.cpp"),
-    ("win32ras", "rasapi32 user32", "win32/src/win32rasmodule.cpp"),
+    ("win32process", ["advapi32", "user32"], "win32/src/win32process.i"),
+    ("win32profile", ["userenv"], "win32/src/win32profilemodule.cpp"),
+    ("win32ras", ["rasapi32", "user32"], "win32/src/win32rasmodule.cpp"),
     (
         "win32security",
-        "advapi32 user32 netapi32 secur32 ntdsapi",
+        ["advapi32", "user32", "netapi32", "secur32", "ntdsapi"],
         """
         win32/src/win32security.i
         win32/src/win32security_sspi.cpp
@@ -1320,16 +1491,16 @@ for name, libraries, sources in (
     ),
     (
         "win32service",
-        "advapi32 oleaut32 user32",
+        ["advapi32", "oleaut32", "user32"],
         """
         win32/src/win32service_messages.mc
         win32/src/win32service.i
         """,
     ),
-    ("win32trace", "advapi32", "win32/src/win32trace.cpp"),
+    ("win32trace", ["advapi32"], "win32/src/win32trace.cpp"),
     (
         "win32wnet",
-        "netapi32 mpr",
+        ["netapi32", "mpr"],
         """
         win32/src/win32wnet/PyNCB.cpp
         win32/src/win32wnet/PyNetresource.cpp
@@ -1338,16 +1509,20 @@ for name, libraries, sources in (
     ),
     (
         "win32inet",
-        "wininet winhttp",
+        ["wininet", "winhttp"],
         """
         win32/src/win32inet.i
         win32/src/win32inet_winhttp.cpp
         """,
     ),
-    ("win32console", "kernel32", "win32/src/win32consolemodule.cpp"),
-    ("win32ts", "wtsapi32", "win32/src/win32tsmodule.cpp"),
-    ("_win32sysloader", "", "win32/src/_win32sysloader.cpp"),
-    ("win32transaction", "kernel32 ktmw32", "win32/src/win32transactionmodule.cpp"),
+    ("win32console", ["kernel32"], "win32/src/win32consolemodule.cpp"),
+    ("win32ts", ["wtsapi32"], "win32/src/win32tsmodule.cpp"),
+    ("_win32sysloader", [], "win32/src/_win32sysloader.cpp"),
+    (
+        "win32transaction",
+        ["kernel32", "ktmw32"],
+        "win32/src/win32transactionmodule.cpp",
+    ),
 ):
     ext = WinExt_win32(
         name,
@@ -1364,16 +1539,14 @@ win32_extensions += [
         sources="""
                 win32/src/win32evtlog_messages.mc win32/src/win32evtlog.i
                 """.split(),
-        libraries="advapi32 oleaut32",
-        delay_load_libraries="wevtapi",
+        libraries=["advapi32", "oleaut32", "wevtapi"],
     ),
     WinExt_win32(
         "win32api",
         sources="""
                 win32/src/win32apimodule.cpp win32/src/win32api_display.cpp win32/src/win32api_cputopo.cpp
                 """.split(),
-        libraries="user32 advapi32 shell32 version secur32",
-        delay_load_libraries="powrprof",
+        libraries=["user32", "advapi32", "shell32", "version", "secur32", "powrprof"],
     ),
     WinExt_win32(
         "win32gui",
@@ -1381,29 +1554,24 @@ win32_extensions += [
                 win32/src/win32dynamicdialog.cpp
                 win32/src/win32gui.i
                """.split(),
-        libraries="gdi32 user32 comdlg32 comctl32 shell32 msimg32",
+        libraries=["gdi32", "user32", "comdlg32", "comctl32", "shell32", "msimg32"],
         define_macros=[("WIN32GUI", None)],
     ),
     WinExt_win32(
         "_winxptheme",
         sources=["win32/src/_winxptheme.i"],
-        libraries="gdi32 user32 comdlg32 comctl32 shell32 uxtheme",
+        libraries=["gdi32", "user32", "comdlg32", "comctl32", "shell32", "uxtheme"],
     ),
-]
-win32_extensions += [
     WinExt_win32(
         "servicemanager",
         sources=["win32/src/PythonServiceMessages.mc", "win32/src/PythonService.cpp"],
         define_macros=[("PYSERVICE_BUILD_DLL", None)],
-        libraries="user32 ole32 advapi32 shell32",
+        libraries=["user32", "ole32", "advapi32", "shell32"],
     ),
-]
-
-win32_extensions += [
     WinExt_win32(
         "win32help",
         sources=["win32/src/win32helpmodule.cpp"],
-        libraries="htmlhelp user32 advapi32",
+        libraries=["htmlhelp", "user32", "advapi32"],
     ),
 ]
 
@@ -1500,7 +1668,7 @@ pythoncom = WinExt_system32(
                         {win32com}/include/PyIServerSecurity.h
                         """.format(**dirs)
     ).split(),
-    libraries="oleaut32 ole32 user32 urlmon oleacc uuid",
+    libraries=["oleaut32", "ole32", "user32", "urlmon", "oleacc", "uuid"],
     export_symbol_file="com/win32com/src/PythonCOM.def",
     define_macros=[("BUILD_PYTHONCOM", None)],
     implib_name="pythoncom",
@@ -1509,7 +1677,7 @@ com_extensions = [
     pythoncom,
     WinExt_win32com(
         "adsi",
-        libraries="activeds adsiid user32 advapi32",
+        libraries=["activeds", "adsiid", "user32", "advapi32"],
         sources=(
             """
                         {adsi}/adsi.i                 {adsi}/adsi.cpp
@@ -1571,7 +1739,7 @@ com_extensions = [
     ),
     WinExt_win32com(
         "axdebug",
-        libraries="axscript",
+        libraries=["axscript"],
         sources=(
             """
                     {axdebug}/MinGWGUIDs.cpp
@@ -1624,7 +1792,7 @@ com_extensions = [
     ),
     WinExt_win32com(
         "internet",
-        libraries="urlmon",
+        libraries=["urlmon"],
         sources=(
             """
                         {internet}/internet.cpp                   {internet}/PyIDocHostUIHandler.cpp
@@ -1638,7 +1806,7 @@ com_extensions = [
     ),
     WinExt_win32com(
         "mapi",
-        libraries="advapi32",
+        libraries=["advapi32"],
         include_dirs=["{mapi}/MAPIStubLibrary/include".format(**dirs)],
         sources="""
             {mapi}/mapi.i                       {mapi}/mapi.cpp
@@ -1672,7 +1840,7 @@ com_extensions = [
     ),
     WinExt_win32com(
         "shell",
-        libraries="shell32 shlwapi",
+        libraries=["shell32", "shlwapi"],
         sources=(
             """
                         {shell}/PyIActiveDesktop.cpp
@@ -1752,8 +1920,7 @@ com_extensions = [
     ),
     WinExt_win32com(
         "propsys",
-        libraries="propsys",
-        delay_load_libraries="shell32",
+        libraries=["propsys", "shell32"],
         sources=(
             """
                         {propsys}/propsys.cpp
@@ -1781,7 +1948,7 @@ com_extensions = [
     ),
     WinExt_win32com(
         "taskscheduler",
-        libraries="mstask",
+        libraries=["mstask"],
         sources=(
             """
                         {taskscheduler}/taskscheduler.cpp
@@ -1796,7 +1963,7 @@ com_extensions = [
     ),
     WinExt_win32com(
         "bits",
-        libraries="bits",
+        libraries=["bits"],
         sources=(
             """
                         {bits}/bits.cpp
@@ -1816,7 +1983,7 @@ com_extensions = [
     ),
     WinExt_win32com(
         "ifilter",
-        libraries="ntquery",
+        libraries=["ntquery"],
         sources=("{ifilter}/PyIFilter.cpp".format(**dirs)).split(),
         depends=("{ifilter}/PyIFilter.h {ifilter}/stdafx.h".format(**dirs)).split(),
     ),
@@ -1841,11 +2008,11 @@ com_extensions = [
                         """.format(**dirs)
         ).split(),
         optional_headers=["dsound.h"],
-        libraries="user32 dsound dxguid",
+        libraries=["user32", "dsound", "dxguid"],
     ),
     WinExt_win32com(
         "authorization",
-        libraries="aclui advapi32",
+        libraries=["aclui", "advapi32"],
         sources=(
             """
                         {authorization}/authorization.cpp
@@ -2015,24 +2182,21 @@ other_extensions = [
                   PythonEng.h StdAfx.h Utils.h
                """.split()
         ],
-        is_regular_dll=1,
+        is_regular_dll=True,
         export_symbols="""HttpExtensionProc GetExtensionVersion
                            TerminateExtension GetFilterVersion
                            HttpFilterProc TerminateFilter
                            PyISAPISetOptions WriteEventLogMessage
                            """.split(),
-        libraries="advapi32",
+        libraries=["advapi32"],
     )
 ]
 
 W32_exe_files: list[WinExt] = [
     WinExt_pythonservice(
         "pythonservice",
-        sources=[
-            os.path.join("win32", "src", s)
-            for s in "PythonService.cpp PythonService.rc".split()
-        ],
-        libraries="user32 advapi32 ole32 shell32",
+        sources=["win32/src/PythonService.cpp", "win32/src/PythonService.rc"],
+        libraries=["user32", "advapi32", "ole32", "shell32"],
     ),
     WinExt_pythonwin_subsys_win(
         "Pythonwin",
@@ -2053,7 +2217,6 @@ W32_exe_files: list[WinExt] = [
 swig_interface_parents = {
     # source file base,     "base class" for generated COM support
     "mapi": None,  # not a class, but module
-    "PyIMailUser": "IMAPIContainer",
     "PyIABContainer": "IMAPIContainer",
     "PyIAddrBook": "IMAPIProp",
     "PyIAttach": "IMAPIProp",
@@ -2088,7 +2251,7 @@ swig_interface_parents = {
 
 # .i files that are #included, and hence are not part of the build.  Our .dsp
 # parser isn't smart enough to differentiate these.
-swig_include_files = "mapilib adsilib".split()
+swig_include_files = {"mapilib", "adsilib"}
 
 
 def expand_modules(module_dir: str | os.PathLike[str]):

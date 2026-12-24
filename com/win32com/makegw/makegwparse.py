@@ -718,7 +718,6 @@ AllConverters: dict[
     "LPCTSTR": (ArgFormatterTCHAR, 1, 1),
     "HANDLE": (ArgFormatterHANDLE, 0),
     "BSTR": (ArgFormatterBSTR, 1, 0),
-    "const IID": (ArgFormatterIID, 0),
     "CLSID": (ArgFormatterIID, 0),
     "IID": (ArgFormatterIID, 0),
     "GUID": (ArgFormatterIID, 0),

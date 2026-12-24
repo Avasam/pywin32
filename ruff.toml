@@ -16,6 +16,7 @@ select = [
   "B028", # no-explicit-stacklevel
   "C4", # flake8-comprehensions
   "F401", # unused-import
+  "F601", # multi-value-repeated-key-literal
   "F811", # redefined-while-unused
   "I", # isort
   "PLC", # Pylint Convention
