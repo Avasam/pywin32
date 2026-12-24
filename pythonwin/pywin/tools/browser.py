@@ -117,25 +117,25 @@ class HLIPythonObject(hierlist.HierListItem, Generic[_T]):
 
     def CalculateIsExpandable(self):
         if hasattr(self.myobject, "__doc__"):
-            return 1
+            return True
         try:
             for key in self.myobject.__dict__:
                 if key not in special_names:
-                    return 1
+                    return True
         except (AttributeError, TypeError):
             pass
         try:
             self.myobject.__methods__
-            return 1
+            return True
         except (AttributeError, TypeError):
             pass
         try:
             for item in self.myobject.__members__:
                 if item not in special_names:
-                    return 1
+                    return True
         except (AttributeError, TypeError):
             pass
-        return 0
+        return False
 
     def GetBitmapColumn(self):
         if self.IsExpandable():
@@ -155,7 +155,7 @@ class HLIDocString(HLIPythonObject[str]):
         return self.myobject.strip()
 
     def IsExpandable(self):
-        return 0
+        return False
 
     def GetBitmapColumn(self):
         return 6
@@ -228,7 +228,7 @@ class HLIInstance(HLIPythonObject[_T]):
         )
 
     def IsExpandable(self):
-        return 1
+        return True
 
     def GetSubList(self):
         ret = []
@@ -247,7 +247,7 @@ class HLIFunction(HLIPythonObject[types.FunctionType]):
         return "Function"
 
     def IsExpandable(self):
-        return 1
+        return True
 
     def GetSubList(self):
         ret = [
@@ -292,7 +292,7 @@ class HLIDict(HLIPythonObject[dict[_KT, _VT]]):
     def IsExpandable(self):
         try:
             self.myobject.__doc__
-            return 1
+            return True
         except (AttributeError, TypeError):
             return len(self.myobject) > 0
 
@@ -305,7 +305,7 @@ class HLIDict(HLIPythonObject[dict[_KT, _VT]]):
 # strings and Unicode have builtin methods, but we don't really want to see these
 class HLIString(HLIPythonObject[str]):
     def IsExpandable(self):
-        return 0
+        return False
 
 
 TypeMap = {
@@ -466,7 +466,6 @@ class BrowserDocument(docview.Document):
 
     def OnOpenDocument(self, name):
         raise TypeError("This template can not open files")
-        return 0
 
 
 class BrowserView(docview.TreeView):

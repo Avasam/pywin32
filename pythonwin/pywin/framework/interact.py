@@ -526,7 +526,7 @@ class InteractiveCore:
         # First, check for an error message
         haveGrabbedOutput = 0
         if self.HandleSpecialLine():
-            return 0
+            return False
 
         lineNo = self.LineFromChar()
         start, end, isCode = self.GetBlockBoundary(lineNo)
@@ -591,7 +591,7 @@ class InteractiveCore:
                 indent = indent[:-1]
             # use ReplaceSel to ensure it goes at the cursor rather than end of buffer.
             self.ReplaceSel(sys.ps2 + indent)
-        return 0
+        return False
 
     # ESC key handler
     def ProcessEscEvent(self, event):
@@ -601,7 +601,7 @@ class InteractiveCore:
         else:
             win32ui.SetStatusText("Cancelled.")
             self.AppendToPrompt(("",))
-        return 0
+        return False
 
     def OnSelectBlock(self, command, code):
         lineNo = self.LineFromChar()
@@ -727,7 +727,7 @@ class InteractiveView(InteractiveCore, winout.WindowOutputView):
 
 class CInteractivePython(winout.WindowOutput):
     def __init__(self, makeDoc=None, makeFrame=None):
-        self.IsFinalDestroy = 0
+        self.IsFinalDestroy = False
         winout.WindowOutput.__init__(
             self,
             sectionProfile,
@@ -747,7 +747,7 @@ class CInteractivePython(winout.WindowOutput):
         winout.WindowOutput.OnViewDestroy(self, view)
 
     def Close(self):
-        self.IsFinalDestroy = 1
+        self.IsFinalDestroy = True
         winout.WindowOutput.Close(self)
 
 
@@ -779,7 +779,7 @@ class DockedInteractiveView(DockedInteractiveViewParent):
 
     def OnSetFocus(self, msg):
         self.GetParentFrame().SetActiveView(self)
-        return 1
+        return True
 
     def OnKillFocus(self, msg):
         # If we are losing focus to another in this app, reset the main frame's active view.
@@ -791,7 +791,7 @@ class DockedInteractiveView(DockedInteractiveViewParent):
             reset = 0  # Not my window
         if reset:
             self.GetParentFrame().SetActiveView(None)
-        return 1
+        return True
 
     def OnDestroy(self, msg):
         newSize = self.GetWindowPlacement()[4]
@@ -817,18 +817,18 @@ class CDockedInteractivePython(CInteractivePython):
 
     def NeedRecreateWindow(self):
         if self.bCreating:
-            return 0
+            return False
         try:
             frame = win32ui.GetMainFrame()
             if frame.closing:
-                return 0  # Dying!
+                return False  # Dying!
         except (win32ui.error, AttributeError):
-            return 0  # The app is dying!
+            return False  # The app is dying!
         try:
             cb = frame.GetControlBar(ID_DOCKED_INTERACTIVE_CONTROLBAR)
             return not cb.IsWindowVisible()
         except win32ui.error:
-            return 1  # Control bar does not exist!
+            return True  # Control bar does not exist!
 
     def RecreateWindow(self):
         try:

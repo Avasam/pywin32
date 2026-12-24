@@ -59,17 +59,17 @@ class DlgRunScript(dialog.Dialog):
 
     def OnBrowse(self, id, code):
         if code != 0:  # BN_CLICKED
-            return 1
+            return True
         openFlags = win32con.OFN_OVERWRITEPROMPT | win32con.OFN_FILEMUSTEXIST
         dlg = win32ui.CreateFileDialog(
             1, None, None, openFlags, "Python Scripts (*.py)|*.py||", self
         )
         dlg.SetOFNTitle("Run Script")
         if dlg.DoModal() != win32con.IDOK:
-            return 0
+            return False
         self["script"] = dlg.GetPathName()
         self.UpdateData(0)
-        return 0
+        return False
 
 
 def GetDebugger():
@@ -94,10 +94,10 @@ def IsOnPythonPath(path):
         try:
             # sys.path can have an empty entry.
             if syspath and win32ui.FullPath(syspath) == path:
-                return 1
+                return True
         except win32ui.error as details:
             print(f"Warning: The sys.path entry '{syspath}' is invalid\n{details}")
-    return 0
+    return False
 
 
 def GetPackageModuleName(fileName):
@@ -533,7 +533,7 @@ def RunTabNanny(filename):
     tabnanny = FindTabNanny()
     if tabnanny is None:
         win32ui.MessageBox("The TabNanny is not around, so the children can run amok!")
-        return
+        return False
 
     # Capture the tab-nanny output
     newout = io.StringIO()
@@ -557,8 +557,8 @@ def RunTabNanny(filename):
         except (IndexError, TypeError, ValueError):
             print("The tab nanny complained, but I can't see where!")
             print(data)
-        return 0
-    return 1
+        return False
+    return True
 
 
 def _JumpToPosition(fileName, lineno, col=1):

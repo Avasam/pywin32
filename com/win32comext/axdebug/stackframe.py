@@ -57,7 +57,8 @@ class EnumDebugStackFrames(gateways.EnumDebugStackFrames):
     # def _query_interface_(self, iid):
     #     from win32com.util import IIDToInterfaceName
     #     print(f"EnumDebugStackFrames QI with {IIDToInterfaceName(iid)} ({iid})")
-    #     return 0
+    #     return None
+
     def _wrap(self, obj):
         # This enum returns a tuple, with 2 com objects in it.
         obFrame, mn, lm, fFinal, obFinal = obj
@@ -86,7 +87,7 @@ class DebugStackFrame(gateways.DebugStackFrame):
             return self.expressionContext
         # from win32com.util import IIDToInterfaceName
         # print(f"DebugStackFrame QI with {IIDToInterfaceName(iid)} ({iid})")
-        return 0
+        return None
 
     #
     # The following need implementation

@@ -337,7 +337,7 @@ class CScintillaView(docview.CtrlView, control.CScintillaColorEditInterface):
         ## Don't trigger autocomplete if any text is selected
         s, e = self.GetSel()
         if s != e:
-            return 1
+            return True
         self.SCIAddText(".")
         if self.bAutoCompleteAttributes:
             self._AutoComplete()
@@ -417,28 +417,28 @@ class CScintillaView(docview.CtrlView, control.CScintillaColorEditInterface):
             fileName = pywin.framework.scriptutils.LocatePythonFile(modName)
             if fileName is None:
                 win32ui.SetStatusText("Can't locate module %s" % modName)
-                return 1  # Let the default get it.
+                return True  # Let the default get it.
             else:
                 win32ui.GetApp().OpenDocumentFile(fileName)
         else:
             # Just to a "normal" locate - let the default handler get it.
-            return 1
-        return 0
+            return True
+        return False
 
     def OnCmdGotoLine(self, cmd, id):
         try:
             lineNo = int(input("Enter Line Number")) - 1
         except (ValueError, KeyboardInterrupt):
-            return 0
+            return False
         self.SCIEnsureVisible(lineNo)
         self.SCIGotoLine(lineNo)
-        return 0
+        return False
 
     def SaveTextFile(self, filename, encoding=None):
         doc = self.GetDocument()
         doc._SaveTextToFile(self, filename, encoding=encoding)
         doc.SetModifiedFlag(0)
-        return 1
+        return True
 
     def _AutoComplete(self):
         self.SCIAutoCCancel()  # Cancel old auto-complete lists.
