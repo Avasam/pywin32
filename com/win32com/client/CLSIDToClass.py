@@ -19,12 +19,7 @@ Access.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    from win32com.client import DispatchBaseClass
-
-mapCLSIDToClass: dict[str, type[DispatchBaseClass]] = {}
+mapCLSIDToClass: dict[str, type] = {}
 
 
 def RegisterCLSID(clsid, pythonClass):
