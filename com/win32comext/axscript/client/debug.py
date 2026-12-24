@@ -162,12 +162,13 @@ class DebugCodeBlockContainer(SourceCodeContainer):
         )
 
     def GetName(self, dnt):
-        if dnt == axdebug.DOCUMENTNAMETYPE_APPNODE:
+        if (
+            dnt == axdebug.DOCUMENTNAMETYPE_APPNODE
+            or dnt == axdebug.DOCUMENTNAMETYPE_TITLE
+        ):
             return self.codeBlock.GetDisplayName()
-        elif dnt == axdebug.DOCUMENTNAMETYPE_TITLE:
-            return self.codeBlock.GetDisplayName()
-        # 		elif dnt==axdebug.DOCUMENTNAMETYPE_FILE_TAIL:
-        # 		elif dnt==axdebug.DOCUMENTNAMETYPE_URL:
+        # elif dnt==axdebug.DOCUMENTNAMETYPE_FILE_TAIL:
+        # elif dnt==axdebug.DOCUMENTNAMETYPE_URL:
         else:
             raise COMException(scode=winerror.S_FALSE)
 

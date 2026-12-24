@@ -310,7 +310,7 @@ class DispatchItem(build.DispatchItem, WritableItem):
     def WriteClass(self, generator):
         if (
             not self.bIsDispatch
-            and not self.type_attr.typekind == pythoncom.TKIND_DISPATCH
+            and self.type_attr.typekind != pythoncom.TKIND_DISPATCH
         ):
             return
         # This is pretty screwey - now we have vtable support we

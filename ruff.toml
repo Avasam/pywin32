@@ -56,13 +56,25 @@ extend-ignore = [
   "D210", # surrounding-whitespace
   # Lots of lazy or side-effect imports
   "PLC0415", # import-outside-top-level
+  # contextlib.suppress is roughly 3x slower than try/except
+  "SIM105", # flake8-simplify: use-contextlib-suppress
+  "SIM108", # Don't force ternaries
   # We prefer explicit open mode parameter
   "UP015", # redundant-open-modes
   # No such concerns for stdlib
   "TC003", # typing-only-standard-library-import
+
+  #
+
   # TODO: Consider passing exception around to ensure methods are only ever used within exception handlers
   "PLE0704", # misplaced-bare-raise
+  # TODO: Couple false positives, reconsider with a few noqa
+  "SIM102",
+  # TODO: Is probably revealing actual bugs on Windows, but will cause change of runtime behaviour
+  "SIM112", # Use capitalized environment variable {expected} instead of {actual}
   # TODO: Still lots of manual fixes needed
+  "SIM115", # Use a context manager for opening files
+  "SIM905",
   "UP031", # Use format specifiers instead of percent format
   "UP032", # Use f-string instead of format call
   # TODO: https://github.com/astral-sh/ruff/issues/12475#issuecomment-5074327259
@@ -93,7 +105,6 @@ extend-ignore = [
   "RUF100",
   "S102",
   "S110",
-  "SIM",
   "TRY0",
   "TRY203",
 ]
@@ -116,15 +127,6 @@ extend-ignore = [
 "!adodbapi/test/**" = ["S101"]
 # Vendored from https://github.com/baztian/dbapi-compliance, keep it comparable to upstream
 "adodbapi/test/dbapi20.py" = ["UP031"]
-"adodbapi/*" = [
-  # TODO: Make adodbapi changes in their own PRs
-  # TODO: These are now default in Ruff
-  "FURB105",
-  "FURB157",
-  "RUF012",
-  "RUF059",
-  "TRY203",
-]
 
 # TODO: Extend S101 to other unittest-based test folders
 # "!**/test/**" = ["S101"]
