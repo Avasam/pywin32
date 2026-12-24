@@ -108,12 +108,13 @@ class DatabaseAPI20Test(unittest.TestCase):
     """
 
     if TYPE_CHECKING:
-        import adodbapi
-
-        driver = adodbapi
-        """The self.driver module.
-        This should be the module where the 'connect' method is to be found."""
+        # This should be set by the TestCase subclass,
+        # we're just pretending it's always adodbapi module here
+        # for static-typing purposes.
+        import adodbapi as driver
     else:
+        # The self.driver module. This should be the module where the 'connect'
+        # method is to be found
         driver = None
     connect_args: ClassVar[tuple[str, ...]] = ()
     """List of arguments to pass to connect"""
@@ -127,7 +128,7 @@ class DatabaseAPI20Test(unittest.TestCase):
     xddl1 = "drop table %sbooze" % table_prefix
     xddl2 = "drop table %sbarflys" % table_prefix
 
-    lowerfunc = "lower"  # Name of stored procedure to convert string->lowercase
+    lower_func = "lower"  # Name of stored procedure to convert string->lowercase
 
     # Some drivers may need to override these helpers, for example adding
     # a 'commit' after the execute.
@@ -293,6 +294,8 @@ class DatabaseAPI20Test(unittest.TestCase):
                 "statement that can return no rows (such as DDL)",
             )
             cur.execute("select name from %sbooze" % self.table_prefix)
+            if cur.description is None:
+                self.fail("cursor.description should be set after a select")
             self.assertEqual(
                 len(cur.description), 1, "cursor.description describes too many columns"
             )
@@ -360,8 +363,6 @@ class DatabaseAPI20Test(unittest.TestCase):
             )
         finally:
             con.close()
-
-    lower_func = "lower"
 
     def test_callproc(self):
         con = self._connect()
@@ -562,6 +563,8 @@ class DatabaseAPI20Test(unittest.TestCase):
 
             cur.execute("select name from %sbooze" % self.table_prefix)
             r = cur.fetchone()
+            if r is None:
+                self.fail("cursor.fetchone should have retrieved a single row")
             self.assertEqual(
                 len(r), 1, "cursor.fetchone should have retrieved a single row"
             )
@@ -762,6 +765,8 @@ class DatabaseAPI20Test(unittest.TestCase):
             self.assertEqual(
                 len(rows56), 2, "fetchall returned incorrect number of rows"
             )
+            if rows1 is None or rows4 is None:
+                self.fail("fetchone returned no row")
 
             rows = [rows1[0]]
             rows.extend([rows23[0][0], rows23[1][0]])
