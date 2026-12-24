@@ -1,3 +1,4 @@
+# ruff: noqa: SIM202,SIM300 # Testing equality semantics (__neq__ and __req__)
 # Test code for a VB Program.
 #
 # This requires the PythonCOM VB Test Harness.

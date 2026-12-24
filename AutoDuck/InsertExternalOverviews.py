@@ -51,9 +51,11 @@ def main():
     linksHTML = genLinksHTML(doc.links)
     extTopicHTML = genHTML(doc)
     importantHTML = genLinksHTML(doc.important)
-    with open(file, "r", encoding="utf-8") as input:
-        with open(file + ".2", "w", encoding="utf-8") as out:
-            processFile(input, out, linksHTML, extTopicHTML, importantHTML)
+    with (
+        open(file, "r", encoding="utf-8") as input,
+        open(file + ".2", "w", encoding="utf-8") as out,
+    ):
+        processFile(input, out, linksHTML, extTopicHTML, importantHTML)
     sCmd = 'del "%s"' % file
     os.unlink(file)
     os.rename(file + ".2", file)

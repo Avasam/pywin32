@@ -159,12 +159,14 @@ def doit():
     inName = args[0]
     if not outName:
         outName = os.path.splitext(os.path.split(inName)[1])[0] + ".d"
-    with open(inName, encoding="utf-8") as inFile:
-        with open(outName, "w", encoding="utf-8") as outFile:
-            outFile.write(
-                f"// @doc\n// Generated file - built from {inName}\n// DO NOT CHANGE - CHANGES WILL BE LOST!\n\n"
-            )
-            make_doc_summary(inFile, outFile)
+    with (
+        open(inName, encoding="utf-8") as inFile,
+        open(outName, "w", encoding="utf-8") as outFile,
+    ):
+        outFile.write(
+            f"// @doc\n// Generated file - built from {inName}\n// DO NOT CHANGE - CHANGES WILL BE LOST!\n\n"
+        )
+        make_doc_summary(inFile, outFile)
 
 
 if __name__ == "__main__":

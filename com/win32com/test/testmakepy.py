@@ -122,9 +122,8 @@ class TestParseTypelibVersion(win32com.test.util.TestCase):
 
     def testNotHex(self):
         for version in ("CS2", "CS2.0", "1.x", ""):
-            with self.subTest(version=version):
-                with self.assertRaises(ValueError):
-                    selecttlb.ParseTypelibVersion(version)
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                selecttlb.ParseTypelibVersion(version)
 
 
 @fixed_by_typelib_version_parsing

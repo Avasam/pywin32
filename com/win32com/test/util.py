@@ -82,7 +82,9 @@ def RegisterPythonServer(filename, progids=None, verbose=0):
     cmd = [win32api.GetModuleFileName(0), filename, "--unattended"]
     if verbose:
         print("Registering engine", filename)
-    result = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+    result = subprocess.run(
+        cmd, check=False, capture_output=True, text=True, errors="replace"
+    )
     if result.returncode:
         raise RuntimeError(
             f"Registration of engine '{filename}' failed with exit code {result.returncode}\n"
@@ -125,6 +127,7 @@ def ExecuteShellCommand(
 ):
     result = subprocess.run(
         cmd,
+        check=False,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,

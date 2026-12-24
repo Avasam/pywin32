@@ -49,9 +49,11 @@ def convert(input, out):
 
 
 def main():
-    with open(sys.argv[1], "r", encoding="utf-8") as input:
-        with open(sys.argv[2], "w", encoding="utf-8") as out:
-            convert(input, out)
+    with (
+        open(sys.argv[1], "r", encoding="utf-8") as input,
+        open(sys.argv[2], "w", encoding="utf-8") as out,
+    ):
+        convert(input, out)
 
 
 if __name__ == "__main__":

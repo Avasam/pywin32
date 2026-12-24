@@ -1,4 +1,3 @@
-
 Adodbapi quick reference
 ========================
 

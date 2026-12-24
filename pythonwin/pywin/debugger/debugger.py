@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import bdb
 import os
-import pdb
+import pdb  # ruff: ignore[T100]
 import string
 import sys
 import traceback
