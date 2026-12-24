@@ -134,11 +134,11 @@ extend-ignore = [
 "pythonwin/pywin/*" = ["D200", "D202", "D300", "D301"]
 "isapi/*" = ["D202", "D300"]
 
-[lint.pydocstyle]
-convention = "pep257" # Base style that ignores the most stylistic rules we don't want
-
 [lint.flake8-tidy-imports]
 ban-lazy = ["coloreditor", "IDLEenvironment", "pythoncom", "pywintypes", "win32com", "win32traceutil", "win32ui"]
+[lint.pydocstyle]
+
+convention = "pep257" # Base style that ignores the most stylistic rules we don't want
 
 [lint.pyflakes]
 allowed-unused-imports = [
