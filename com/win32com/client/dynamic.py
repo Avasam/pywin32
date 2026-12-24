@@ -21,6 +21,7 @@ from __future__ import annotations
 import traceback
 from itertools import chain
 from types import MethodType
+from typing import TYPE_CHECKING
 
 import pythoncom  # Needed as code we eval() references it.
 import win32com.client
@@ -28,6 +29,11 @@ import winerror
 from pywintypes import IIDType
 
 from . import build
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from win32com.client import _GoodObject
 
 debugging = 0  # General debugging
 debugging_attr = 0  # Debugging dynamic attribute lookups.
@@ -188,6 +194,14 @@ def DumbDispatch(
 
 class CDispatch:
     Properties_: CDispatch
+
+    if TYPE_CHECKING:
+        # At runtime, `for` loops go through `__getitem__`, and only an explicit
+        # `ob.__iter__` reaches `__getattr__`. Not all type checkers accept iterating with
+        # `__getitem__` alone.
+        # TODO: Replace `_GoodObject` (an alias of `Any`) with a more precise type
+        # once the pending typing PRs are merged.
+        def __iter__(self) -> Iterator[_GoodObject]: ...
 
     def __init__(self, IDispatch, olerepr, userName=None, lazydata=None):
         if userName is None:

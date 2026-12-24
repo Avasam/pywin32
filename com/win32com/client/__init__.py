@@ -17,6 +17,9 @@ import pywintypes
 from . import dynamic, gencache
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from typing import Any, Literal
+
     from _typeshed import MaybeNone
     from _win32typing import PyIDispatch, PyIID
     from typing_extensions import TypeAlias
@@ -544,6 +547,20 @@ class DispatchBaseClass:
     _prop_map_put_: dict[str, tuple[tuple[int, int, int, int], tuple[object, ...]]]
     """`((dispid, LCID, wFlags, 0), default args)`"""
     _oleobj_: PyIDispatch  # Set through `__dict__` in `__init__` to avoid `__setattr__`
+
+    if TYPE_CHECKING:
+        # Makepy generates these on the subclasses that support them. Type checkers only
+        # see this base class, and don't use `__getattr__` to find special methods.
+        # Not defined at runtime: `__len__` would change the result of `bool(ob)`,
+        # and `__call__` would make every object `callable`.
+        # TODO: Replace `Any` and its aliases (`_GoodObject`) with more precise types
+        # once the pending typing PRs are merged.
+        def __call__(self, *args: Any, **kwargs: Any) -> _GoodObject: ...
+        def __iter__(self) -> Iterator[_GoodObject]: ...
+        def __getitem__(self, key: Any) -> _GoodObject: ...
+        def __len__(self) -> int: ...
+        # Always true, even for an empty collection
+        def __bool__(self) -> Literal[True]: ...
 
     def __init__(self, oobj=None):
         if oobj is None:
