@@ -127,6 +127,36 @@ def get_demo_tests():
     return ret
 
 
+def test_import_all():
+    # Some hacks for import order - dde depends on win32ui
+    try:
+        import win32ui
+    except ImportError:
+        pass  # 'what-ev-a....'
+
+    import win32api
+
+    dir = os.path.dirname(win32api.__file__)
+    num = 0
+    # handle `modname.cp310-win_amd64.pyd` etc
+    is_debug = os.path.basename(win32api.__file__).split(".")[0].endswith("_d")
+    for name in os.listdir(dir):
+        base, ext = os.path.splitext(name)
+        base = base.split(".")[0]
+        if (
+            (ext == ".pyd")
+            and name != "_winxptheme.pyd"
+            and is_debug == base.endswith("_d")
+        ):
+            try:
+                # Debug builds are still imported without the suffix
+                __import__(base.removesuffix("_d"))
+            except:
+                print("FAILED to import", name)
+                raise
+            num += 1
+
+
 def suite():
     # Loop over all .py files here, except me :)
     try:
@@ -136,6 +166,7 @@ def suite():
     me = os.path.abspath(me)
     files = os.listdir(os.path.dirname(me))
     suite = unittest.TestSuite()
+    suite.addTest(unittest.FunctionTestCase(test_import_all))
     for file in files:
         base, ext = os.path.splitext(file)
         if ext == ".py" and os.path.basename(me) != file:

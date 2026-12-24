@@ -76,26 +76,47 @@ jobs:
         run: uv pip install --no-index --find-links=dist pywin32
 
       # ---------- Database servers ----------
-      # SQL Server setup fails on disks reporting a physical sector size over 4 KB, which
+      # SQL Server fails to start on disks reporting a physical sector size over 4 KB, which
       # some runner VMs do. Microsoft's registry workaround needs a reboot, so it can't help here:
       # https://learn.microsoft.com/troubleshoot/sql/database-engine/database-file-operations/troubleshoot-os-4kb-disk-sector-size
-      # Stop at once with a clear message instead of a cryptic setup failure minutes later.
-      - name: Check the disk sector size SQL Server needs
+      - name: Detect disk sectors too large for SQL Server
+        id: disk_sectors
         run: |
           $info = fsutil fsinfo sectorinfo C:
           $info | Select-String "PhysicalBytesPerSectorFor"
           $line = $info | Select-String "^PhysicalBytesPerSectorForAtomicity" | Select-Object -First 1
           $bytes = [int]($line.Line -split ":")[-1].Trim()
           if ($bytes -gt 4096) {
-            "::error::This runner's disk has $bytes-byte physical sectors; SQL Server can't install on it. Re-run this job to get another runner."
-            exit 1
+            "::notice::This runner's disk has $bytes-byte physical sectors; installing SQL Server on a virtual disk."
+            "too_large=true" >> $env:GITHUB_OUTPUT
           }
+
+      # Mounted where ankane/setup-sqlserver will create the instance folder, so it needs no extra options.
+      # It must be a .vhd: that format always reports 512-byte sectors, unlike .vhdx.
+      - name: Mount a virtual disk for SQL Server
+        if: ${{ steps.disk_sectors.outputs.too_large == 'true' }}
+        run: |
+          $vhd = "$env:RUNNER_TEMP\sqlserver.vhd"
+          # "MSSQL17" is SQL Server 2025, keep in sync with sqlserver-version below
+          $instance = "$env:ProgramFiles\Microsoft SQL Server\MSSQL17.MSSQLSERVER"
+          New-Item -ItemType Directory -Force $instance | Out-Null
+          @"
+          create vdisk file="$vhd" maximum=10240 type=expandable
+          attach vdisk
+          create partition primary
+          format fs=ntfs quick
+          assign mount="$instance"
+          "@ | Set-Content "$env:RUNNER_TEMP\sqlserver-vhd.txt"
+          diskpart /s "$env:RUNNER_TEMP\sqlserver-vhd.txt"
+          if ($LASTEXITCODE) { throw "diskpart failed with exit code $LASTEXITCODE" }
+          Get-DiskImage $vhd | Get-Disk | Format-List LogicalSectorSize, PhysicalSectorSize
 
       - name: Start SQL Server
         uses: ankane/setup-sqlserver@82b78e23506d0c8acfb64e05728ac450ff8a98c6 # v1
         with:
           # Required by the action: accepts the SQL Server (Express) EULA for this CI runner.
           accept-eula: true
+          sqlserver-version: "2025"
 
       - name: Start MariaDB
         uses: ankane/setup-mariadb@6d0f4c60a92ccfffa65f777e7262efe2e15ff81d # v1
@@ -148,7 +169,7 @@ jobs:
           & "$env:PGBIN\psql" -v ON_ERROR_STOP=1 -h localhost -c "CREATE USER $env:ADODBAPI_PG_USER WITH PASSWORD '$env:ADODBAPI_PG_PASSWORD';"
           & "$env:PGBIN\psql" -v ON_ERROR_STOP=1 -h localhost -c "CREATE DATABASE $env:ADODBAPI_PG_DATABASE OWNER $env:ADODBAPI_PG_USER;"
 
-      # ---------- Tests ----------
+      # ---------- Single-Threaded Tests ----------
       - name: adodbapi unit tests, all engines
         working-directory: adodbapi/test
         run: python adodbapitest.py --all --strict
@@ -164,3 +185,22 @@ jobs:
         if: ${{ !cancelled() && steps.servers_ready.outcome == 'success' }}
         working-directory: adodbapi/test
         run: python test_adodbapi_dbapi20.py
+
+      # ---------- Free-Threaded Parallel Tests ----------
+      # Running on a free-threaded Python isn't enough to find thread-safety issues, the tests above use a single thread
+      - name: Install pytest-run-parallel
+        if: ${{ endsWith(matrix.python-version, 't') }}
+        run: "uv pip install --only-binary=:all: pytest-run-parallel"
+
+      - name: adodbapi unit tests in parallel threads, all engines
+        if: ${{ endsWith(matrix.python-version, 't') }}
+        working-directory: adodbapi/test
+        # Not pytest-run-parallel: it calls setUp once for all threads, which would then share its connection.
+        run: python adodbapitest.py --all --strict --threads
+
+      - name: DB-API 2.0 compliance tests in parallel threads (SQL Server)
+        if: ${{ endsWith(matrix.python-version, 't') }}
+        working-directory: adodbapi/test
+        # conftest.py is for win32com's tests, and makes them use the win32com of the source tree.
+        # No --iterations: the tables are only dropped once every thread is done.
+        run: pytest test_adodbapi_dbapi20.py --noconftest --parallel-threads=auto

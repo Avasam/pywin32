@@ -1,4 +1,4 @@
-"""Pytest configuration for every test folder. CI-specific ignores are in `.github/workflows/main.yml`."""
+"""Pytest configuration for every test folder. Ignores specific to parallel runs are in `.github/workflows/main.yml`."""
 
 from pathlib import Path
 
@@ -19,7 +19,11 @@ collect_ignore = [
     # This one also runs win32/Demos as smoke tests, which pytest purposefully doesn't: each demo is a separate process,
     # so pytest-run-parallel would only launch copies of the script, not test threads sharing pywin32.
     # They are still covered by running pywin32_testall.py
-    "win32/test/testall.py",
+    "win32/test/testall.py",  # TODO: Is this still true, and is this ignore still needed ?
+    # Needs database servers, which adodbapi_test.yaml sets up.
+    # It names this file explicitly, which bypasses collect_ignore.
+    # adodbapi CI test also run with --noconftest anyway
+    "adodbapi/test/test_adodbapi_dbapi20.py",
     # Hangs on a "No such file" message box: Pythonwin opens sys.argv[0], which isn't a real file for the pytest command
     "pythonwin/pywin/test/test_pywin.py",
     # Level 3 tests, which need Office or other non-free software
@@ -27,6 +31,10 @@ collect_ignore = [
         f"com/win32com/test/{name.lstrip('.').partition(':')[0]}.py"
         for name in unittest_modules[2]
     ),
+    ###
+    # Everything below need to be gradually fixed on sequential pytest runs
+    # before even being able to test parallel runs
+    ###
     # TODO: Fix these tests doing their work on import, which pytest does during collection
     "com/win32com/test/testPyComTest.py",  # Registers a server, and raises without the PyCOMTest dll
     "com/win32comext/bits/test/test_bits.py",  # Downloads files
@@ -44,6 +52,16 @@ collect_ignore = [
     # TODO: Fix these Pythonwin tests. Until then, pywin32_testall.py covers them
     # Times out in virtual environments: Pythonwin.exe doesn't look for the Python dll in their base installation
     "pythonwin/pywin/test/test_exe.py",
+    ###
+    # TODO: Is everything below still needed, or was it fixed by this branch ?
+    ###
+    # RegisterPythonServer runs win32api.GetModuleFileName(0). In a virtual environment, that's the base installation's Python, without pywin32
+    "com/win32com/test/testDictionary.py",
+    "com/win32com/test/testMarshal.py",
+    "com/win32com/test/testPippo.py",
+    "com/win32com/test/testServers.py",
+    # Not in pywin32_testall.py either. Fails on import: win32com.shell.knownfolders doesn't exist, FOLDERID_Desktop is in shellcon
+    "com/win32comext/shell/test/testShellItem.py",
 ]
 
 
