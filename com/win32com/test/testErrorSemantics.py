@@ -1,5 +1,3 @@
-# testErrorSemantics.py
-
 # Test the Python error handling semantics.  Specifically:
 #
 # * When a Python COM object is called via IDispatch, the nominated
