@@ -26,16 +26,22 @@ Coming in build 313, as yet unreleased
   * Setting `connection.autocommit = False` did not begin a transaction, so `commit()` failed with "No transaction is active". (SF #25)
   * An empty string parameter was stored as a single space. (SF #27)
   * Dates before 1899-12-30 lost their time of day: COM date conversion subtracted it, and on ODBC connections (MySQL, PostgreSQL) ADO's ODBC bridge dropped it. Such dates are now sent as text. (SF #15)
+* A `datetime.time` parameter raised `ValueError: Unknown timespec value`. It is now sent as text, or as a COM date on Jet/ACE (Access) (mhammond#2874)
+* A timezone-aware `datetime` parameter was rejected with "Application uses a value of the wrong type". On SQL Server it is now sent as ISO 8601 text with its UTC offset, which a `datetimeoffset` column keeps (a `datetime` column rejects it: pass a naive `datetime` there); other databases get the clock time, without the offset (mhammond#2882)
+* On ODBC connections (MySQL, PostgreSQL), a `datetime` parameter with whole seconds lost its time of day: ADO's ODBC bridge dropped it from an `adDate` parameter. Dates and datetimes are now sent as text there (mhammond#2882)
 * `Connection.close()` failures now raise `InternalError`, wrapping the original error, as they did before adodbapi 2.6. They used to re-instantiate the original error's own type with itself. A custom `errorhandler` now receives `InternalError` as `errorclass` for them (mhammond#2351, [@Avasam][Avasam])
 * `Cursor` methods called without a connection now raise `InterfaceError("Cursor has no connection")` instead of `InterfaceError(None)` (mhammond#2351, [@Avasam][Avasam])
 
 ### pywin32
 
+* Fixed `NameError`, or arguments silently sent in the wrong position, when calling COM methods with unnamed parameters through `win32com` generated wrappers (makepy and dynamic dispatch) (mhammond/pywin32#2853, [@Avasam][Avasam])
+* All functions in `win32rcparser` that take a file name now accept path-like objects (`os.PathLike[str]`) ([@Avasam][Avasam])
 * Removed `win32comext.mapi.exchange`'s 32-bit only Exchange 2000 SDK utilities (`HrMailboxLogon`, `HrOpenExchangePublicStore`, `HrMAPIFindInbox`, etc.). No release has included them since build 228 (mhammond/pywin32#2848, [@Avasam][Avasam])
 * `win32comext.mapi.mapi` now includes `PyIExchangeManageStore` and `PyIExchangeManageStoreEx`, along with their IIDs and the `OPENSTORE_*` flags. `QueryInterface` no longer depends on importing `win32comext.mapi.exchange` first. `win32comext.mapi.exchange` is deprecated: it re-exports those names and emits a `DeprecationWarning` ([@Avasam][Avasam])
 * Fixed `win32comext.propsys` and `win32comext.ifilter` crashing when used before anything imported `pythoncom` ([@Avasam][Avasam])
 * Removed `win32com.__PackageSupportBuildPath__` and its `BuildPath` registry lookup: developer-only support for Visual Studio project builds, which was dropped in build 219 ([@Avasam][Avasam])
 * Fixed `gencache.ForgetAboutTypelibInterface` to actually drop cached redirects (mhammond#2329, [@Avasam][Avasam])
+* `win32file.GetQueuedCompletionStatus` now raises `RuntimeError` when it returns an `OVERLAPPED` that was destroyed while queued, without reading its freed memory. That check used to depend on the heap and didn't work on ARM64 (mhammond/pywin32#2859, [@Avasam][Avasam])
 * Fixed `gencache.EnsureModule` in a read-only gencache never redirecting to another generated minor version of the type library (mhammond#2329, [@Avasam][Avasam])
 * Fixed Python failure handling in Pythonwin and improve error message (mhammond#2319, [@Avasam][Avasam])
 * Fixed `win32clipboard.SetClipboardData` raising "The handle is invalid" or crashing when given `str`/`bytes` data that `int()` can parse (eg, `"201920"`); such data was tried as a memory handle before being treated as data (mhammond#2132, [@msromike][msromike])
@@ -62,9 +68,10 @@ Coming in build 313, as yet unreleased
     * `PR_RCVD_REPRESENTING_SMTP_ADDRESS`
     * `PR_RCVD_REPRESENTING_SMTP_ADDRESS_W`
     * `PR_RCVD_REPRESENTING_SMTP_ADDRESS_A`
-* Fixed a regression where `pythonwin/mfc140u.dll` isn't bundled with the wheels ([3cc74e0
-](mhammond/pywin32/commit/3cc74e05b4d5680c69fd6c02232a630db7a34675), [@Avasam][Avasam])
+* Fixed a regression where `pythonwin/mfc140u.dll` isn't bundled with the wheels ([3cc74e0](mhammond/pywin32/commit/3cc74e05b4d5680c69fd6c02232a630db7a34675), [@Avasam][Avasam])
 * Add experimental no-GIL interpreter support (mhammond#2767  [@clin1234][clin1234])
+* Pythonwin: `scintilla.dll` no longer includes the OCaml lexer, which Pythonwin doesn't use and which is affected by [CVE-2019-16294](https://nvd.nist.gov/vuln/detail/CVE-2019-16294) (mhammond#2793, [@Avasam][Avasam])
+* Fixed Pythonwin crashing instead of raising `RecursionError` on deep recursion, on Python 3.13 and older (mhammond/pywin32#2069, [@Avasam][Avasam])
 
 Build 312, released 2026/06/04
 ------------------------------
@@ -193,7 +200,7 @@ as the .chm file, certain MAPI libraries etc, and .exe installers.
   * `pythonwin/pywin/debugger/debugger.py`
   * `pythonwin/pywin/framework/dlgappcore.py`
   * `com/win32com/server/policy.py`
-  * `win32/Lib/regutil.py`
+  * `win32/lib/regutil.py`
   * `win32/scripts/VersionStamp/vssutil.py`
 * Removed the following unused symbols. They were meant to be used as Exceptions, but were accidentally strings (mhammond#2270, mhammond#2269, [@Avasam][Avasam])
   * `pywin.debugger.debugger.error`
@@ -472,9 +479,9 @@ Build 300, released 2020-11-14
   (ie, not when normal params were passed) For example:
 
   ```python
-      arg1 = VARIANT(pythoncom.VT_R4 | pythoncom.VT_BYREF, 2.0)
-      arg2 = VARIANT(pythoncom.VT_BOOL | pythoncom.VT_BYREF, True)
-      object.SomeFunction(arg1, arg2)
+  arg1 = VARIANT(pythoncom.VT_R4 | pythoncom.VT_BYREF, 2.0)
+  arg2 = VARIANT(pythoncom.VT_BOOL | pythoncom.VT_BYREF, True)
+  object.SomeFunction(arg1, arg2)
   ```
 
   after this call, `arg1.value` was actually the value for `arg2`, and
