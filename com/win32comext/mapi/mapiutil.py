@@ -6,41 +6,43 @@ from pywintypes import TimeType
 
 from . import mapi, mapitags
 
-prTable: dict[int, str] = {}
+
+def _BuildPrTable() -> dict[int, str]:
+    table: dict[int, str] = {}
+    string_types = {mapitags.PT_UNICODE, mapitags.PT_STRING8}
+    for name, value in mapitags.__dict__.items():
+        if name[:3] == "PR_":
+            # Store both the full ID (including type) and just the ID.
+            # This is so PR_FOO_A and PR_FOO_W are still differentiated,
+            # but should we get a PT_FOO with PT_ERROR set, we fallback
+            # to the ID.
+
+            # String types should have 3 definitions in mapitags.py
+            # PR_BODY	= PROP_TAG( PT_TSTRING,	4096)
+            # PR_BODY_W	= PROP_TAG( PT_UNICODE, 4096)
+            # PR_BODY_A	= PROP_TAG( PT_STRING8, 4096)
+            # The following change ensures a lookup using only the
+            # property id returns the conditional default.
+
+            # PT_TSTRING is a conditional assignment for either PT_UNICODE or
+            # PT_STRING8 and should not be returned during a lookup.
+
+            if mapitags.PROP_TYPE(value) in string_types:
+                if name[-2:] in {"_A", "_W"}:
+                    table[value] = name
+                else:
+                    table[mapitags.PROP_ID(value)] = name
+
+            else:
+                table[value] = name
+                table[mapitags.PROP_ID(value)] = name
+    return table
+
+
+prTable = _BuildPrTable()
 
 
 def GetPropTagName(pt):
-    if not prTable:
-        for name, value in mapitags.__dict__.items():
-            if name[:3] == "PR_":
-                # Store both the full ID (including type) and just the ID.
-                # This is so PR_FOO_A and PR_FOO_W are still differentiated,
-                # but should we get a PT_FOO with PT_ERROR set, we fallback
-                # to the ID.
-
-                # String types should have 3 definitions in mapitags.py
-                # PR_BODY	= PROP_TAG( PT_TSTRING,	4096)
-                # PR_BODY_W	= PROP_TAG( PT_UNICODE, 4096)
-                # PR_BODY_A	= PROP_TAG( PT_STRING8, 4096)
-                # The following change ensures a lookup using only the
-                # property id returns the conditional default.
-
-                # PT_TSTRING is a conditional assignment for either PT_UNICODE or
-                # PT_STRING8 and should not be returned during a lookup.
-
-                if (
-                    mapitags.PROP_TYPE(value) == mapitags.PT_UNICODE
-                    or mapitags.PROP_TYPE(value) == mapitags.PT_STRING8
-                ):
-                    if name[-2:] == "_A" or name[-2:] == "_W":
-                        prTable[value] = name
-                    else:
-                        prTable[mapitags.PROP_ID(value)] = name
-
-                else:
-                    prTable[value] = name
-                    prTable[mapitags.PROP_ID(value)] = name
-
     try:
         try:
             return prTable[pt]
@@ -59,35 +61,33 @@ def GetPropTagName(pt):
         return ret
 
 
-mapiErrorTable: dict[int, str] = {}
+mapiErrorTable = {
+    value: name
+    for name, value in mapi.__dict__.items()
+    if name[:7] in {"MAPI_E_", "MAPI_W_"}
+}
 
 
-def GetScodeString(hr):
-    if not mapiErrorTable:
-        for name, value in mapi.__dict__.items():
-            if name[:7] in ["MAPI_E_", "MAPI_W_"]:
-                mapiErrorTable[value] = name
-    return mapiErrorTable.get(hr, pythoncom.GetScodeString(hr))
+def GetScodeString(hr: int):
+    return mapiErrorTable.get(hr) or pythoncom.GetScodeString(hr)
 
 
-ptTable: dict[int, str] = {}
+ptTable = {
+    value: name
+    for name, value in mapitags.__dict__.items()
+    if name[:3] == "PT_"
+    # PT_TSTRING is a conditional assignment
+    # for either PT_UNICODE or PT_STRING8 and
+    # should not be returned during a lookup.
+    and name not in {"PT_TSTRING", "PT_MV_TSTRING"}
+}
 
 
-def GetMapiTypeName(propType, rawType=True):
+def GetMapiTypeName(propType: int, rawType: bool = True) -> str:
     """Given a mapi type flag, return a string description of the type"""
-    if not ptTable:
-        for name, value in mapitags.__dict__.items():
-            if name[:3] == "PT_":
-                # PT_TSTRING is a conditional assignment
-                # for either PT_UNICODE or PT_STRING8 and
-                # should not be returned during a lookup.
-                if name in ["PT_TSTRING", "PT_MV_TSTRING"]:
-                    continue
-                ptTable[value] = name
-
     if rawType:
         propType &= ~mapitags.MV_FLAG
-    return ptTable.get(propType, str(hex(propType)))
+    return ptTable.get(propType) or hex(propType)
 
 
 def GetProperties(obj, propList):

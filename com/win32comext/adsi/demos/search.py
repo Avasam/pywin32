@@ -1,20 +1,17 @@
-import pythoncom
 import pywintypes
 from win32com.adsi import adsi, adsicon
 from win32com.adsi.adsicon import *
 
 options = None  # set to optparse options object
 
-ADsTypeNameMap = {}
+ADsTypeNameMap: dict[int, str] = {
+    value: name for name, value in vars(adsicon).items() if name.startswith("ADSTYPE_")
+}
 
 
-def getADsTypeName(type_val):
-    # convert integer type to the 'typename' as known in the headerfiles.
-    if not ADsTypeNameMap:
-        for n, v in adsicon.__dict__.items():
-            if n.startswith("ADSTYPE_"):
-                ADsTypeNameMap[v] = n
-    return ADsTypeNameMap.get(type_val, hex(type_val))
+def getADsTypeName(type_val: int) -> str:
+    """Convert integer type to the 'typename' as known in the headerfiles."""
+    return ADsTypeNameMap.get(type_val) or hex(type_val)
 
 
 def _guid_from_buffer(b):
@@ -30,7 +27,6 @@ _null_converter = lambda x: x
 converters = {
     "objectGUID": _guid_from_buffer,
     "objectSid": _sid_from_buffer,
-    "instanceType": getADsTypeName,
 }
 
 
